@@ -5,14 +5,26 @@
 //  聊天彩蛋：查看和修改已有彩蛋的关键词、有效期、掉落图片，新建彩蛋，还原官方配置。
 //
 
+import ImageIO
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 enum EggImage {
-    /// 掉落图缩到最长边 240 像素，保留透明。
-    static func render(_ data: Data) -> Data? {
+    static let maxPixel = 240
+
+    /// 掉落图缩到最长边 240 像素，保留透明。多帧的图（GIF、APNG、动态 WebP）转成 GIF，
+    /// 微信用 MMAnimatedImageDecoder 解码，默认配置下走 GIF 解码器，APNG 只会显示第一帧。
+    static func render(_ data: Data) -> (data: Data, ext: String)? {
+        if let source = CGImageSourceCreateWithData(data as CFData, nil), CGImageSourceGetCount(source) > 1 {
+            return renderGIF(source).map { ($0, "gif") }
+        }
+        return renderPNG(data).map { ($0, "png") }
+    }
+
+    private static func renderPNG(_ data: Data) -> Data? {
         guard let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { return nil }
-        let scale = min(1, 240 / max(image.size.width * image.scale, image.size.height * image.scale))
+        let scale = min(1, CGFloat(maxPixel) / max(image.size.width * image.scale, image.size.height * image.scale))
         let size = CGSize(width: max(1, (image.size.width * image.scale * scale).rounded()),
                           height: max(1, (image.size.height * image.scale * scale).rounded()))
         let format = UIGraphicsImageRendererFormat()
@@ -23,8 +35,39 @@ enum EggImage {
         }
     }
 
-    static func newFileName() -> String {
-        WCEggStore.imagePrefix + UUID().uuidString.prefix(8).lowercased() + ".png"
+    private static func renderGIF(_ source: CGImageSource) -> Data? {
+        let count = CGImageSourceGetCount(source)
+        let out = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(out, UTType.gif.identifier as CFString, count, nil) else { return nil }
+        CGImageDestinationSetProperties(destination, [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFLoopCount: 0]] as CFDictionary)
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                       kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: maxPixel] as CFDictionary
+        for index in 0..<count {
+            guard let frame = CGImageSourceCreateThumbnailAtIndex(source, index, options) else { return nil }
+            let frameProperties = [kCGImagePropertyGIFDictionary: [kCGImagePropertyGIFDelayTime: delay(source, index)]]
+            CGImageDestinationAddImage(destination, frame, frameProperties as CFDictionary)
+        }
+        return CGImageDestinationFinalize(destination) ? out as Data : nil
+    }
+
+    /// 每帧时长，GIF / APNG / WebP 各放在自己的字典里。
+    private static func delay(_ source: CGImageSource, _ index: Int) -> Double {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, index, nil) as? [CFString: Any] ?? [:]
+        let keys: [(CFString, CFString, CFString)] = [
+            (kCGImagePropertyGIFDictionary, kCGImagePropertyGIFUnclampedDelayTime, kCGImagePropertyGIFDelayTime),
+            (kCGImagePropertyPNGDictionary, kCGImagePropertyAPNGUnclampedDelayTime, kCGImagePropertyAPNGDelayTime),
+            (kCGImagePropertyWebPDictionary, kCGImagePropertyWebPUnclampedDelayTime, kCGImagePropertyWebPDelayTime),
+        ]
+        for (dictionary, unclamped, clamped) in keys {
+            guard let info = properties[dictionary] as? [CFString: Any] else { continue }
+            if let value = (info[unclamped] ?? info[clamped]) as? Double, value > 0 { return value }
+        }
+        return 0.1
+    }
+
+    static func newFileName(ext: String) -> String {
+        WCEggStore.imagePrefix + UUID().uuidString.prefix(8).lowercased() + "." + ext
     }
 }
 
@@ -90,9 +133,9 @@ final class WCEggModel: ObservableObject {
         await load(container: container)
     }
 
-    func renderPhoto(_ data: Data) -> Data? {
-        guard let png = EggImage.render(data) else { message = "这张图片用不了，换一张试试。"; return nil }
-        return png
+    func renderPhoto(_ data: Data) -> (data: Data, ext: String)? {
+        guard let image = EggImage.render(data) else { message = "这张图片用不了，换一张试试。"; return nil }
+        return image
     }
 
     private func write(_ root: EggNode, newImages: [String: Data], container: String, lock: Bool, done: String) async -> Bool {
@@ -255,6 +298,12 @@ struct WCEggEditView: View {
         !finalKeywords.isEmpty && (draft.isMagic ? !(draft.magicEffect ?? "").isEmpty : !draft.drops.isEmpty)
     }
 
+    /// 样式对应 +[ImplicitAnimationParameterGenerator presetGeneratorForType:] 的 0–4；旧格式只到 3。
+    private var dropFooter: String {
+        let styles = ["1 往下飘", "2 往上飘", "3 落下回弹", "4 向上抛", "5 横穿屏幕"].prefix(draft.maxStyle + 1)
+        return "数量是一次掉几个，最多 60。\n最小、最大是图案边长，单位是点，每个在两者之间随机，官方用 30–40。\n样式：" + styles.joined(separator: "，") + "。"
+    }
+
     var body: some View {
         Form {
             Section("名称") {
@@ -366,6 +415,8 @@ struct WCEggEditView: View {
                         }
                     } header: {
                         Text("掉落")
+                    } footer: {
+                        Text(dropFooter)
                     }
                 }
 
@@ -375,7 +426,7 @@ struct WCEggEditView: View {
                             Label("添加图片", systemImage: "photo.badge.plus")
                         }
                     } footer: {
-                        Text("用透明背景的方图效果最好。大小单位是点，官方用 30–40。")
+                        Text("用透明背景的方图效果最好，支持 GIF 动图。\n加了几张图时，每次触发随机用其中一张。")
                     }
                 }
             }
@@ -432,12 +483,13 @@ struct WCEggEditView: View {
 
     /// replacing 为 nil 表示新加一张。
     private func usePhoto(_ photo: Data, replacing id: UUID?) {
-        guard let png = model.renderPhoto(photo) else { return }
+        guard let image = model.renderPhoto(photo) else { return }
+        let name = EggImage.newFileName(ext: image.ext)
         if let id, let i = draft.drops.firstIndex(where: { $0.id == id }) {
-            draft.drops[i].newImage = png
-            draft.drops[i].fileName = EggImage.newFileName()
+            draft.drops[i].newImage = image.data
+            draft.drops[i].fileName = name
         } else {
-            draft.drops.append(EggDrop(fileName: EggImage.newFileName(), count: 30, newImage: png))
+            draft.drops.append(EggDrop(fileName: name, count: 30, newImage: image.data))
         }
     }
 }

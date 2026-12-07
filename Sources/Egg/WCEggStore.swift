@@ -76,7 +76,7 @@ actor WCEggStore {
             throw CustomizationFailure("还没有彩蛋配置。打开微信进几个聊天，等它下载表情资源后再读取。")
         }
         var images: [String: Data] = [:]
-        for name in names where name.lowercased().hasSuffix(".png") {
+        for name in names where [".png", ".gif"].contains(where: name.lowercased().hasSuffix) {
             if let data = read((dir as NSString).appendingPathComponent(name)), data.count <= 4 * 1024 * 1024 {
                 images[name] = data
             }
