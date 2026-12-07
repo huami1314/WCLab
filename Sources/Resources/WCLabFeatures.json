@@ -1,5 +1,5 @@
 {
-  "timestamp": 1796647479,
+  "timestamp": 1796656552,
   "categories": [
     {
       "id": "visual",
@@ -31,6 +31,18 @@
       "keys": [
         {
           "key": "clicfg_ios26_redesign_enabled",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "id": "clicfg_video_msg_new_interaction",
+      "title": "全屏视频新交互",
+      "desc": "全屏看视频换用新的底部控制条和进度条，可保存视频帧；开了液态玻璃界面要一起打开。",
+      "category": "visual",
+      "keys": [
+        {
+          "key": "clicfg_video_msg_new_interaction",
           "value": "1"
         }
       ]
