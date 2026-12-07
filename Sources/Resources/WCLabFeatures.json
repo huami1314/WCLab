@@ -1,5 +1,5 @@
 {
-  "timestamp": 1796568290,
+  "timestamp": 1796647479,
   "categories": [
     {
       "id": "visual",
@@ -95,6 +95,18 @@
         },
         {
           "key": "clicfg_use_contacts_search_page",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "id": "clicfg_new_friend_time_display_open_switch",
+      "title": "新的朋友显示时间",
+      "desc": "「新的朋友」列表每条申请下面显示时间。",
+      "category": "visual",
+      "keys": [
+        {
+          "key": "clicfg_new_friend_time_display_open_switch",
           "value": "1"
         }
       ]
