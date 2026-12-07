@@ -133,14 +133,4 @@ actor WCEggStore {
         }
         try? FileManager.default.removeItem(at: backup)
     }
-
-    func readPhoto(_ url: URL) throws -> Data {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let data = try Data(contentsOf: url)
-        guard data.count <= 30 * 1024 * 1024, let png = EggImage.render(data) else {
-            throw CustomizationFailure("这张图片用不了，换一张试试。")
-        }
-        return png
-    }
 }

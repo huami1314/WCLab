@@ -7,7 +7,6 @@
 
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 enum EggImage {
     /// 掉落图缩到最长边 240 像素，保留透明。
@@ -91,8 +90,9 @@ final class WCEggModel: ObservableObject {
         await load(container: container)
     }
 
-    func readPhoto(_ url: URL) async -> Data? {
-        do { return try await store.readPhoto(url) } catch { message = describe(error); return nil }
+    func renderPhoto(_ data: Data) -> Data? {
+        guard let png = EggImage.render(data) else { message = "这张图片用不了，换一张试试。"; return nil }
+        return png
     }
 
     private func write(_ root: EggNode, newImages: [String: Data], container: String, lock: Bool, done: String) async -> Bool {
@@ -410,8 +410,8 @@ struct WCEggEditView: View {
                 .disabled(!canSave || model.busy)
             }
         }
-        .documentPicker(isPresented: $picking, types: [.png, .jpeg, .heic, .image]) { url in
-            Task { await usePhoto(url) }
+        .imagePicker(isPresented: $picking) { photo in
+            usePhoto(photo)
         }
         .alert("删除这个彩蛋？", isPresented: $asksDelete) {
             Button("取消", role: .cancel) {}
@@ -440,8 +440,8 @@ struct WCEggEditView: View {
                 set: { draft[keyPath: keyPath] = $0; draft.datesEdited = true })
     }
 
-    private func usePhoto(_ url: URL) async {
-        guard let png = await model.readPhoto(url) else { return }
+    private func usePhoto(_ photo: Data) {
+        guard let png = model.renderPhoto(photo) else { return }
         if let id = replacingDrop, let i = draft.drops.firstIndex(where: { $0.id == id }) {
             draft.drops[i].newImage = png
             draft.drops[i].fileName = EggImage.newFileName()

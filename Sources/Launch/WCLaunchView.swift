@@ -7,7 +7,6 @@
 
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 @MainActor
 final class WCLaunchModel: ObservableObject {
@@ -25,10 +24,12 @@ final class WCLaunchModel: ObservableObject {
         catch { message = describe(error); state = nil }
     }
 
-    func apply(url: URL, container: String, app: String) async {
+    func apply(photo: Data, container: String, app: String) async {
         busy = true; defer { busy = false }
         do {
-            let photo = try await store.readPhoto(url)
+            guard photo.count <= LaunchArtworkImages.maximumPhoto else {
+                throw CustomizationFailure("This image could not be used. Choose another image.")
+            }
             let count = try await store.apply(photo, container: container, app: app)
             message = "已替换 \(count) 张启动图，重启微信后生效。"
             await load(container: container, app: app)
@@ -116,15 +117,12 @@ struct WCLaunchView: View {
         .navigationTitle("启动图")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: container) { await model.load(container: container, app: appID) }
-        .documentPicker(isPresented: $picking, types: imageTypes) { url in
-            Task { if let c = container { await model.apply(url: url, container: c, app: appID) } }
+        .imagePicker(isPresented: $picking) { photo in
+            Task { if let c = container { await model.apply(photo: photo, container: c, app: appID) } }
         }
         .alert("启动图", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("好的", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }
     }
 
-    private var imageTypes: [UTType] {
-        [.png, .jpeg, .heic, .heif, .image]
-    }
 }

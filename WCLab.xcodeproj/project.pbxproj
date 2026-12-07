@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00CD71434176775AC3C2AB56 /* PhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB160529390B515539ABA833 /* PhotoPicker.swift */; };
 		04458F83624D0F6C4EF3BB33 /* worse_query.m in Sources */ = {isa = PBXBuildFile; fileRef = 9E29F30E51A3D5D2558D3758 /* worse_query.m */; };
 		152D51A169EDEE0988D50141 /* WCLab-GPL-3.0.txt in Resources */ = {isa = PBXBuildFile; fileRef = 9E5297A103BB224294AFE5BD /* WCLab-GPL-3.0.txt */; };
 		1EB27376860096E08D79C1ED /* Compat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7825A3586EB107E70DEEBC9C /* Compat.swift */; };
@@ -94,6 +95,7 @@
 		E2B0EA7360F8E21784C27FA7 /* WCLabStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCLabStore.swift; sourceTree = "<group>"; };
 		E4918FEC9EB9AADB188615D0 /* LabModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabModels.swift; sourceTree = "<group>"; };
 		E77CA062A97C1DE84B82437F /* WCLabExptEngine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WCLabExptEngine.m; sourceTree = "<group>"; };
+		EB160529390B515539ABA833 /* PhotoPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPicker.swift; sourceTree = "<group>"; };
 		F5BBB90AC9F2C428F623091B /* WCEggStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCEggStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -178,6 +180,7 @@
 				8D2F478730B3689D24912214 /* DocumentPicker.swift */,
 				450164D713CD858B02285B4D /* KeyExplorerView.swift */,
 				10030CE3028717B694C7572B /* Onboarding.swift */,
+				EB160529390B515539ABA833 /* PhotoPicker.swift */,
 				AFF66335F620357121B52437 /* SandboxSettingsView.swift */,
 			);
 			path = Views;
@@ -319,6 +322,7 @@
 				CD33546079C93003621DCCCB /* LaunchArtworkFiles.swift in Sources */,
 				D42FE1F933BF54390DC7E162 /* LaunchArtworkImages.swift in Sources */,
 				C626D6BA6AD05E19E9AF3ECB /* Onboarding.swift in Sources */,
+				00CD71434176775AC3C2AB56 /* PhotoPicker.swift in Sources */,
 				37FA225EFFCF8D52B53D8391 /* SandboxSettingsView.swift in Sources */,
 				DF1897880B6553A3578613E9 /* WCEggStore.swift in Sources */,
 				F6C03199836DD7C34BA8FA6B /* WCEggView.swift in Sources */,

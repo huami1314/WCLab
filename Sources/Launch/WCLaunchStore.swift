@@ -109,21 +109,4 @@ actor WCLaunchStore {
             throw error
         }
     }
-
-    func readPhoto(_ url: URL) throws -> Data {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let info = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey, .isSymbolicLinkKey])
-        guard info.isRegularFile == true, info.isSymbolicLink != true,
-              (info.fileSize ?? Int.max) <= LaunchArtworkImages.maximumPhoto else {
-            throw CustomizationFailure("This image could not be used. Choose another image.")
-        }
-        let handle = try FileHandle(forReadingFrom: url)
-        defer { try? handle.close() }
-        let data = try handle.read(upToCount: LaunchArtworkImages.maximumPhoto + 1) ?? Data()
-        guard data.count <= LaunchArtworkImages.maximumPhoto, (try? LaunchArtworkImages.dimensions(data)) != nil else {
-            throw CustomizationFailure("This image could not be used. Choose another image.")
-        }
-        return data
-    }
 }
