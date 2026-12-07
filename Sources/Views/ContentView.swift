@@ -218,10 +218,16 @@ struct ContentView: View {
                     Label("启动图", systemImage: "photo")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
+                NavigationLink {
+                    WCEggView()
+                } label: {
+                    Label("聊天彩蛋", systemImage: "sparkles")
+                }
+                .disabled(store.containerPath == nil || store.isBusy)
             } header: {
                 Text("个性化")
             } footer: {
-                Text("替换微信的通知提示音和启动图。")
+                Text("替换微信的通知提示音和启动图，修改聊天彩蛋。")
             }
 
             Section("精选实验") {
