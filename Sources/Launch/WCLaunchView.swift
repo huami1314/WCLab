@@ -53,7 +53,6 @@ final class WCLaunchModel: ObservableObject {
 struct WCLaunchView: View {
     @EnvironmentObject private var store: WCLabStore
     @StateObject private var model = WCLaunchModel()
-    @State private var picking = false
 
     private var container: String? { store.selectedContainerPath ?? store.containerPath }
     private var appID: String {
@@ -94,9 +93,9 @@ struct WCLaunchView: View {
 
             if model.state?.count ?? 0 > 0 {
                 Section {
-                    Button {
-                        picking = true
-                    } label: { Label("换成自选图片", systemImage: "photo") }
+                    ImagePickerButton(onPick: { photo in
+                        Task { if let c = container { await model.apply(photo: photo, container: c, app: appID) } }
+                    }) { Label("换成自选图片", systemImage: "photo") }
                     .disabled(model.busy)
 
                     if model.state?.canRestore == true {
@@ -117,9 +116,6 @@ struct WCLaunchView: View {
         .navigationTitle("启动图")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: container) { await model.load(container: container, app: appID) }
-        .imagePicker(isPresented: $picking) { photo in
-            Task { if let c = container { await model.apply(photo: photo, container: c, app: appID) } }
-        }
         .alert("启动图", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
             Button("好的", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }

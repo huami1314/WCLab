@@ -2,7 +2,7 @@
 // Copyright (C) 2026 huamidev
 //
 //  PhotoPicker.swift
-//  选图片：调用方用 imagePicker，先问从相册还是从「文件」选。
+//  选图片：ImagePickerButton 点了先问从相册还是从「文件」选。
 //  相册用 PHPickerViewController，和 DocumentPicker 一样走 UIKit，自签名装包时也能用，不需要相册权限。
 //  拿到的是原图数据，HEIC 也原样给出，交给调用方解码。
 //
@@ -54,16 +54,18 @@ extension View {
     }
 }
 
-/// 选图片：先问从相册还是从「文件」选，拿到的都是原始图片数据。
-private struct ImageSourcePicker: ViewModifier {
-    @Binding var isPresented: Bool
+/// 选图片的按钮：点了先问从相册还是从「文件」选，拿到的都是原始图片数据。
+/// 选择框必须挂在按钮上：iOS 26 的 confirmationDialog 是指向挂载视图的气泡，挂在页面上会指到别处。
+struct ImagePickerButton<Label: View>: View {
     let onPick: (Data) -> Void
+    @ViewBuilder let label: () -> Label
+    @State private var asking = false
     @State private var photos = false
     @State private var files = false
 
-    func body(content: Content) -> some View {
-        content
-            .confirmationDialog("选择图片", isPresented: $isPresented, titleVisibility: .hidden) {
+    var body: some View {
+        Button(action: { asking = true }, label: label)
+            .confirmationDialog("选择图片", isPresented: $asking, titleVisibility: .hidden) {
                 Button("从相册选择") { photos = true }
                 Button("从文件选择") { files = true }
                 Button("取消", role: .cancel) {}
@@ -75,11 +77,5 @@ private struct ImageSourcePicker: ViewModifier {
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 if let data = try? Data(contentsOf: url), data.count <= 32 * 1024 * 1024 { onPick(data) }
             })
-    }
-}
-
-extension View {
-    func imagePicker(isPresented: Binding<Bool>, onPick: @escaping (Data) -> Void) -> some View {
-        modifier(ImageSourcePicker(isPresented: isPresented, onPick: onPick))
     }
 }

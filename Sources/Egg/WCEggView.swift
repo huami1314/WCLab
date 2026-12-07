@@ -221,9 +221,6 @@ struct WCEggEditView: View {
     @State private var draft: EggItem
     @State private var newKeyword = ""
     @FocusState private var focus: KeywordFocus?
-    @State private var picking = false
-    /// 正在换图的掉落；nil 表示新加一张。
-    @State private var replacingDrop: UUID?
     @State private var asksDelete = false
     let index: Int?
     let container: String?
@@ -352,11 +349,8 @@ struct WCEggEditView: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
-                            Button("换图") {
-                                replacingDrop = drop.id
-                                picking = true
-                            }
-                            .buttonStyle(.borderless)
+                            ImagePickerButton(onPick: { usePhoto($0, replacing: drop.id) }) { Text("换图") }
+                                .buttonStyle(.borderless)
                         }
                         Stepper("数量 \(drop.count)", value: $drop.count, in: 1...EggItem.maxCount)
                         Stepper("最小 \(drop.minSize)", value: $drop.minSize, in: 10...200, step: 5)
@@ -377,10 +371,9 @@ struct WCEggEditView: View {
 
                 if draft.isNewFormat || draft.drops.isEmpty {
                     Section {
-                        Button {
-                            replacingDrop = nil
-                            picking = true
-                        } label: { Label("添加图片", systemImage: "photo.badge.plus") }
+                        ImagePickerButton(onPick: { usePhoto($0, replacing: nil) }) {
+                            Label("添加图片", systemImage: "photo.badge.plus")
+                        }
                     } footer: {
                         Text("用透明背景的方图效果最好。大小单位是点，官方用 30–40。")
                     }
@@ -410,9 +403,6 @@ struct WCEggEditView: View {
                 .disabled(!canSave || model.busy)
             }
         }
-        .imagePicker(isPresented: $picking) { photo in
-            usePhoto(photo)
-        }
         .alert("删除这个彩蛋？", isPresented: $asksDelete) {
             Button("取消", role: .cancel) {}
             Button("删除", role: .destructive) {
@@ -440,9 +430,10 @@ struct WCEggEditView: View {
                 set: { draft[keyPath: keyPath] = $0; draft.datesEdited = true })
     }
 
-    private func usePhoto(_ photo: Data) {
+    /// replacing 为 nil 表示新加一张。
+    private func usePhoto(_ photo: Data, replacing id: UUID?) {
         guard let png = model.renderPhoto(photo) else { return }
-        if let id = replacingDrop, let i = draft.drops.firstIndex(where: { $0.id == id }) {
+        if let id, let i = draft.drops.firstIndex(where: { $0.id == id }) {
             draft.drops[i].newImage = png
             draft.drops[i].fileName = EggImage.newFileName()
         } else {

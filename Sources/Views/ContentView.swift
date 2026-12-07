@@ -667,6 +667,16 @@ struct ConfigManagerView: View {
                     Label("导出灰度配置", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.allEntries.isEmpty || store.isBusy)
+                // 选择框挂在按钮上，iOS 26 的气泡才会指向它。
+                .confirmationDialog("导出格式", isPresented: $showExportDialog, titleVisibility: .visible) {
+                    Button("WCCC 加密格式 (*_ABTestConfig_New.json)") {
+                        if let url = store.exportCurrentConfig(encrypted: true) { onShare(url) }
+                    }
+                    Button("明文 JSON") {
+                        if let url = store.exportCurrentConfig(encrypted: false) { onShare(url) }
+                    }
+                    Button("取消", role: .cancel) {}
+                }
             }
         }
         .navigationTitle("灰度配置")
@@ -678,15 +688,6 @@ struct ConfigManagerView: View {
         }
         .documentPicker(isPresented: $showFileImporter, types: [.json, .plainText, .data]) { url in
             store.importConfigFile(from: url)
-        }
-        .confirmationDialog("导出格式", isPresented: $showExportDialog, titleVisibility: .visible) {
-            Button("WCCC 加密格式 (*_ABTestConfig_New.json)") {
-                if let url = store.exportCurrentConfig(encrypted: true) { onShare(url) }
-            }
-            Button("明文 JSON") {
-                if let url = store.exportCurrentConfig(encrypted: false) { onShare(url) }
-            }
-            Button("取消", role: .cancel) {}
         }
         .sheet(isPresented: $showURLSheet) {
             NavigationStack {
