@@ -1,5 +1,5 @@
 {
-  "timestamp": 1796656552,
+  "timestamp": 1796808534,
   "categories": [
     {
       "id": "visual",
@@ -20,6 +20,11 @@
       "id": "utility",
       "title": "实用功能",
       "symbol": "wrench.and.screwdriver"
+    },
+    {
+      "id": "experimental",
+      "title": "实验性",
+      "symbol": "testtube.2"
     }
   ],
   "features": [
@@ -267,6 +272,18 @@
       "keys": [
         {
           "key": "clicfg_inviter_user_all_member_can_see",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "id": "clicfg_login_passkey_entry_ios",
+      "title": "通行密钥",
+      "desc": "国区账号也能在「账号与安全」里创建通行密钥。",
+      "category": "experimental",
+      "keys": [
+        {
+          "key": "clicfg_login_passkey_entry_ios",
           "value": "1"
         }
       ]
