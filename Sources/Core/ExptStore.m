@@ -32,13 +32,13 @@ NSString *const WCExptBackupSourceFile = @"source.txt";
     int dfd = open(dir.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (dfd < 0) {
         WCReleaseAccess(token);
-        if (diag) *diag = [NSString stringWithFormat:@"打开目录失败 errno=%d", errno];
+        if (diag) *diag = [NSString stringWithFormat:NSLocalizedString(@"Couldn't open the folder, errno=%d", nil), errno];
         return nil;
     }
     NSData *data = nil;
     int fd = openat(dfd, name.fileSystemRepresentation, O_RDONLY | O_NOFOLLOW | O_CLOEXEC);
     if (fd < 0) {
-        if (diag) *diag = [NSString stringWithFormat:@"打开文件失败 errno=%d", errno];
+        if (diag) *diag = [NSString stringWithFormat:NSLocalizedString(@"Couldn't open the file, errno=%d", nil), errno];
     } else {
         NSMutableData *buffer = [NSMutableData data];
         char chunk[65536];
@@ -50,7 +50,7 @@ NSString *const WCExptBackupSourceFile = @"source.txt";
         }
         if (n < 0) ok = NO;
         if (ok) data = buffer;
-        else if (diag) *diag = @"读取失败或文件过大";
+        else if (diag) *diag = NSLocalizedString(@"Read failed or the file is too large", nil);
         close(fd);
     }
     close(dfd);
@@ -70,13 +70,13 @@ NSString *const WCExptBackupSourceFile = @"source.txt";
     int dfd = open(dir.fileSystemRepresentation, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     if (dfd < 0) {
         WCReleaseAccess(token);
-        if (diag) *diag = [NSString stringWithFormat:@"打开目录失败 errno=%d", errno];
+        if (diag) *diag = [NSString stringWithFormat:NSLocalizedString(@"Couldn't open the folder, errno=%d", nil), errno];
         return NO;
     }
     BOOL ok = NO;
     int fd = openat(dfd, name.fileSystemRepresentation, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
     if (fd < 0) {
-        if (diag) *diag = [NSString stringWithFormat:@"以写方式打开失败 errno=%d", errno];
+        if (diag) *diag = [NSString stringWithFormat:NSLocalizedString(@"Couldn't open for writing, errno=%d", nil), errno];
     } else {
         const uint8_t *p = (const uint8_t *)data.bytes;
         NSUInteger remaining = data.length;
@@ -94,7 +94,7 @@ NSString *const WCExptBackupSourceFile = @"source.txt";
         }
         if (ok && fsync(fd) != 0) ok = NO;
         close(fd);
-        if (!ok && diag) *diag = @"写入失败";
+        if (!ok && diag) *diag = NSLocalizedString(@"Write failed", nil);
     }
     close(dfd);
     WCReleaseAccess(token);
@@ -131,19 +131,19 @@ NSString *const WCExptBackupSourceFile = @"source.txt";
     NSArray<NSString *> *names = [[files contentsOfDirectoryAtPath:folder error:nil]
         filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"self ENDSWITH '.cache'"]];
     if (!names.count) {
-        if (diag) *diag = @"该备份为空或不存在";
+        if (diag) *diag = NSLocalizedString(@"This backup is empty or doesn't exist", nil);
         return NO;
     }
     BOOL all = YES;
     for (NSString *name in names) {
         NSData *data = [NSData dataWithContentsOfFile:[folder stringByAppendingPathComponent:name]];
-        if (!data) { [log appendFormat:@"%@: 读取备份失败\n", name]; all = NO; continue; }
+        if (!data) { [log appendFormat:NSLocalizedString(@"%@: couldn't read the backup\n", nil), name]; all = NO; continue; }
         NSString *writeDiag = nil;
         NSString *target = [dir stringByAppendingPathComponent:name];
         if ([self writeData:data toPath:target diagnostic:&writeDiag]) {
-            [log appendFormat:@"%@: 已还原\n", name];
+            [log appendFormat:NSLocalizedString(@"%@: restored\n", nil), name];
         } else {
-            [log appendFormat:@"%@: 还原失败（%@）\n", name, writeDiag ?: @"未知"];
+            [log appendFormat:NSLocalizedString(@"%@: restore failed (%@)\n", nil), name, writeDiag ?: NSLocalizedString(@"unknown", nil)];
             all = NO;
         }
     }

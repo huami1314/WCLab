@@ -48,15 +48,15 @@ struct ContentView: View {
                 home
                 #endif
             }
-                .tabItem { Label("实验室", systemImage: "square.grid.2x2") }
+                .tabItem { Label("Lab", systemImage: "square.grid.2x2") }
                 .tag(0)
 
             NavigationStack { KeyExplorerView() }
-                .tabItem { Label("键值", systemImage: "slider.horizontal.3") }
+                .tabItem { Label("Keys", systemImage: "slider.horizontal.3") }
                 .tag(1)
 
             NavigationStack { BackupsView() }
-                .tabItem { Label("备份", systemImage: "clock.arrow.circlepath") }
+                .tabItem { Label("Backups", systemImage: "clock.arrow.circlepath") }
                 .tag(2)
 
             NavigationStack {
@@ -70,7 +70,7 @@ struct ContentView: View {
                 AboutView()
                 #endif
             }
-                .tabItem { Label("关于", systemImage: "info.circle") }
+                .tabItem { Label("About", systemImage: "info.circle") }
                 .tag(3)
         }
         .environmentObject(store)
@@ -91,7 +91,7 @@ struct ContentView: View {
             get: { store.message != nil },
             set: { if !$0 { store.message = nil } }
         )) {
-            Button("好的", role: .cancel) { store.message = nil }
+            Button("OK", role: .cancel) { store.message = nil }
         } message: {
             Text(store.message ?? "")
         }
@@ -127,49 +127,49 @@ struct ContentView: View {
            let app = store.wechatApps.first(where: { $0.containerPath == path }) {
             return app.shortName
         }
-        return store.wechatApps.first?.shortName ?? "未定位"
+        return store.wechatApps.first?.shortName ?? String(localized: "Not Found")
     }
 
     private var home: some View {
         Form {
-            Section("微信环境") {
-                LabeledContent("状态", value: store.isBusy ? "检测中…" : store.sandboxStatusText)
+            Section("WeChat") {
+                LabeledContent("Status", value: store.isBusy ? String(localized: "Checking…") : store.sandboxStatusText)
                 if store.wechatApps.isEmpty {
                     // 有些签名环境下枚举不到已安装的 App，但兜底路径仍能定位到容器，这时显示容器目录名。
-                    LabeledContent("微信容器") {
-                        Text(store.containerPath.map { ($0 as NSString).lastPathComponent } ?? "未定位")
+                    LabeledContent("WeChat Container") {
+                        Text(store.containerPath.map { ($0 as NSString).lastPathComponent } ?? String(localized: "Not Found"))
                             .lineLimit(1)
                             .truncationMode(.middle)
                     }
                 } else {
-                    pickerRow("微信容器", value: currentContainerBundleID) { picker = .container }
+                    pickerRow("WeChat Container", value: currentContainerBundleID) { picker = .container }
                 }
                 if store.accounts.isEmpty {
-                    LabeledContent("账号", value: "未定位")
+                    LabeledContent("Account", value: String(localized: "Not Found"))
                 } else {
-                    pickerRow("账号", value: store.accountSelectionLabel) { picker = .account }
+                    pickerRow("Account", value: store.accountSelectionLabel) { picker = .account }
                 }
                 if store.accounts.isEmpty {
-                    TextField("手动指定 mmexpt 目录", text: $manualAccountPath)
+                    TextField("mmexpt directory path", text: $manualAccountPath)
                         .font(.footnote.monospaced())
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                    Button("添加这个目录") {
+                    Button("Add This Directory") {
                         store.addManualAccount(manualAccountPath)
                     }
                     .disabled(manualAccountPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if !store.allEntries.isEmpty {
-                    LabeledContent("实验键", value: String(store.allEntries.count))
+                    LabeledContent("Experiment Keys", value: String(store.allEntries.count))
                 }
-                LabeledContent("配置来源", value: store.appliedSource)
+                LabeledContent("Config Source", value: store.appliedSourceText)
             }
 
             Section {
                 Button {
                     store.reloadActiveSnapshot()
                 } label: {
-                    Label(store.isBusy ? "读取中…" : (store.sandboxReady ? "重新读取缓存" : "检测并读取缓存"),
+                    Label(store.isBusy ? String(localized: "Reading…") : (store.sandboxReady ? String(localized: "Reload Cache") : String(localized: "Detect and Read Cache")),
                           systemImage: "arrow.clockwise")
                 }
                 .disabled(store.isBusy)
@@ -178,74 +178,74 @@ struct ContentView: View {
                     get: { store.lockAfterWrite },
                     set: { store.setLockAfterWrite($0) }
                 )) {
-                    Label("写入后锁定缓存（防微信写回）", systemImage: "lock")
+                    Label("Lock Cache After Writing", systemImage: "lock")
                 }
 
                 if store.cacheLocked {
                     Button {
                         store.unlockCache()
                     } label: {
-                        Label("缓存已锁定 · 点此解锁", systemImage: "lock.open")
+                        Label("Cache Locked · Tap to Unlock", systemImage: "lock.open")
                     }
                 }
             } footer: {
-                Text("写入前请先彻底退出微信，写入后启动微信生效。\n开启锁定可防止微信把实验表写回，确认功能生效后建议解锁，让微信恢复正常同步。")
+                Text("Fully close WeChat before writing. Changes take effect the next time WeChat starts.\nLocking stops WeChat from writing its experiment table back. Once the feature works, unlock it so WeChat syncs normally again.")
             }
 
             Section {
                 NavigationLink {
                     TopMenuOrderView()
                 } label: {
-                    Label("加号菜单", systemImage: "plus.circle")
+                    Label("+ Menu", systemImage: "plus.circle")
                 }
                 .disabled(!store.sandboxReady || store.isBusy || store.dynaCfg == nil)
             } header: {
-                Text("动态配置")
+                Text("Dynamic Config")
             } footer: {
-                Text("调整首页右上角加号菜单的顺序和显示项。")
+                Text("Reorder and choose the items in the + menu at the top right of Chats.")
             }
 
             Section {
                 NavigationLink {
                     WCSoundView()
                 } label: {
-                    Label("通知铃声", systemImage: "bell.badge")
+                    Label("Notification Sounds", systemImage: "bell.badge")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
                 NavigationLink {
                     WCLaunchView()
                 } label: {
-                    Label("启动图", systemImage: "photo")
+                    Label("Launch Image", systemImage: "photo")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
                 NavigationLink {
                     WCEggView()
                 } label: {
-                    Label("聊天彩蛋", systemImage: "sparkles")
+                    Label("Chat Easter Eggs", systemImage: "sparkles")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
             } header: {
-                Text("个性化")
+                Text("Personalization")
             } footer: {
-                Text("替换微信的通知提示音和启动图，修改聊天彩蛋。")
+                Text("Replace WeChat's notification sound and launch image, and edit chat Easter eggs.")
             }
 
-            Section("精选实验") {
+            Section("Featured Experiments") {
                 ForEach(store.categories) { category in
                     NavigationLink {
                         ExperimentCategoryView(category: category)
                     } label: {
-                        Label(category.title, systemImage: category.symbol)
+                        Label(category.localizedTitle, systemImage: category.symbol)
                     }
                     .disabled(store.isBusy)
                 }
             }
 
-            Section("灰度配置") {
+            Section("Experiment Config") {
                 NavigationLink {
                     ConfigManagerView(onShare: { shareItem = ShareURLItem(url: $0) })
                 } label: {
-                    Label("远程与本地配置", systemImage: "arrow.down.doc")
+                    Label("Remote & Local Config", systemImage: "arrow.down.doc")
                 }
                 .disabled(store.isBusy)
 
@@ -253,10 +253,10 @@ struct ContentView: View {
                     BatchDescFilterView()
                 } label: {
                     HStack {
-                        Label("单项开关过滤", systemImage: "checklist")
+                        Label("Feature Filter", systemImage: "checklist")
                         Spacer()
                         if !store.disabledFeatureIDs.isEmpty {
-                            Text("排除 \(store.disabledFeatureIDs.count)")
+                            Text("\(store.disabledFeatureIDs.count) Excluded")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -265,12 +265,12 @@ struct ContentView: View {
                 .disabled(store.isBusy)
             }
 
-            Section("热更新") {
+            Section("Hot Update") {
                 NavigationLink {
                     HotUpdateView(onShare: { shareItem = ShareURLItem(url: $0) })
                 } label: {
                     HStack {
-                        Label("热更新管理", systemImage: "arrow.triangle.2.circlepath")
+                        Label("Manage Hot Updates", systemImage: "arrow.triangle.2.circlepath")
                         Spacer()
                         if let ver = store.hotUpdate?.versionHex {
                             Text(ver)
@@ -286,7 +286,7 @@ struct ContentView: View {
                 NavigationLink {
                     SessionLogView()
                 } label: {
-                    Label("日志", systemImage: "text.alignleft")
+                    Label("Log", systemImage: "text.alignleft")
                 }
             }
         }
@@ -312,7 +312,7 @@ struct ContentView: View {
     }
 
     /// 和 NavigationLink 一样的外观，点开的是半屏选择器。
-    private func pickerRow(_ title: String, value: String, action: @escaping () -> Void) -> some View {
+    private func pickerRow(_ title: LocalizedStringKey, value: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Text(title)
@@ -362,13 +362,13 @@ struct TopMenuOrderView: View {
                     store.saveTopMenu(order: shown)
                 }
             } header: {
-                Text("显示")
+                Text("Shown")
             } footer: {
-                Text("拖动调整顺序，点减号移到下面，至少留一项。重新打开微信生效。")
+                Text("Drag to reorder. Tap the minus button to move an item below. Keep at least one. Reopen WeChat to apply.")
             }
 
             if !hidden.isEmpty {
-                Section("不显示") {
+                Section("Hidden") {
                     ForEach(hidden) { entry in
                         Button {
                             shown.append(entry.id)
@@ -387,11 +387,11 @@ struct TopMenuOrderView: View {
             }
         }
         .environment(\.editMode, .constant(.active))
-        .navigationTitle("加号菜单")
+        .navigationTitle("+ Menu")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("还原默认") {
+                Button("Restore Defaults") {
                     store.restoreTopMenu { shown = store.topMenuOrder }
                 }
                 .disabled(!store.topMenuModified || store.isBusy)
@@ -436,13 +436,13 @@ struct ExperimentCategoryView: View {
             Section {
                 ForEach(items) { exp in
                     VStack(alignment: .leading, spacing: 6) {
-                        Toggle(exp.title, isOn: Binding(
+                        Toggle(exp.localizedTitle, isOn: Binding(
                             get: { store.isExperimentEnabled(exp) },
                             set: { store.setExperiment(exp, enabled: $0) }
                         ))
                         .disabled(!store.sandboxReady || store.isBusy)
 
-                        if let desc = exp.desc, !desc.isEmpty {
+                        if let desc = exp.localizedDesc, !desc.isEmpty {
                             Text(desc)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -458,14 +458,14 @@ struct ExperimentCategoryView: View {
                                             .truncationMode(.middle)
                                         Spacer(minLength: 8)
                                         if let cur = store.keyValues[kv.key] {
-                                            Text("值: \(cur)")
+                                            Text("Value: \(cur)")
                                                 .foregroundStyle(.secondary)
                                         }
                                     }
                                     .font(.system(.caption2, design: .monospaced))
                                 }
                             }
-                            Button("详情") { inspected = exp }
+                            Button("Details") { inspected = exp }
                                 .font(.caption)
                                 .buttonStyle(.borderless)
                         }
@@ -473,10 +473,10 @@ struct ExperimentCategoryView: View {
                     .padding(.vertical, 3)
                 }
             } footer: {
-                Text("关闭开关时会自动还原为首次修改前的原始状态。")
+                Text("Turning a switch off restores the original state from before the first change.")
             }
         }
-        .navigationTitle(category.title)
+        .navigationTitle(category.localizedTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -500,14 +500,14 @@ struct ExperimentDetailSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("实验信息") {
-                    LabeledContent("名称", value: experiment.title)
+                Section("Experiment") {
+                    LabeledContent("Name", value: experiment.localizedTitle)
                     ForEach(experiment.keys, id: \.key) { kv in
                         VStack(alignment: .leading, spacing: 4) {
                             Text(kv.key)
                                 .font(.system(.caption, design: .monospaced))
                                 .textSelection(.enabled)
-                            Text("推荐值 \(kv.value) · 当前值 \(store.keyValues[kv.key] ?? "未设置")")
+                            Text("Recommended \(kv.value) · Current \(store.keyValues[kv.key] ?? String(localized: "Not Set"))")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -515,12 +515,12 @@ struct ExperimentDetailSheet: View {
                 }
 
                 if let single = experiment.keys.first, experiment.keys.count == 1 {
-                    Section("自定义写入") {
-                        TextField("输入目标值", text: $customValue)
+                    Section("Custom Value") {
+                        TextField("Target value", text: $customValue)
                             .font(.system(.body, design: .monospaced))
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                        Button("写入微信缓存") {
+                        Button("Write to WeChat Cache") {
                             store.writeCustomKey(key: single.key, value: customValue)
                             dismiss()
                         }
@@ -528,15 +528,15 @@ struct ExperimentDetailSheet: View {
                     }
                 }
 
-                Section("操作") {
-                    Button("校验条目结构") {
+                Section("Actions") {
+                    Button("Verify Entry Structure") {
                         verifyReport = experiment.keys
                             .map { store.verifyKeyReport($0.key) }
                             .joined(separator: "\n\n")
                     }
                     .disabled(store.displayDirectory == nil)
 
-                    Button("还原 / 移除", role: .destructive) {
+                    Button("Restore / Remove", role: .destructive) {
                         store.restoreKeys(experiment.keys.map(\.key), onlyModified: true)
                         dismiss()
                     }
@@ -544,18 +544,18 @@ struct ExperimentDetailSheet: View {
                 }
 
                 if let verifyReport {
-                    Section("校验结果") {
+                    Section("Verification Result") {
                         Text(verifyReport)
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                     }
                 }
             }
-            .navigationTitle("实验详情")
+            .navigationTitle("Experiment Details")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("完成") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
             .onAppear {
@@ -591,7 +591,7 @@ struct ConfigManagerView: View {
     var body: some View {
         Form {
             Section {
-                Picker("写入模式", selection: Binding(
+                Picker("Write Mode", selection: Binding(
                     get: { store.applyMode },
                     set: { store.updateApplyMode($0) }
                 )) {
@@ -601,43 +601,43 @@ struct ConfigManagerView: View {
                 }
                 .pickerStyle(.segmented)
             } header: {
-                Text("模式")
+                Text("Mode")
             } footer: {
                 Text(store.applyMode.subtitle)
             }
 
             if let pack = store.stagedPack {
                 let d = diffSummary
-                Section("待写入配置") {
-                    LabeledContent("来源", value: pack.sourceName)
+                Section("Pending Config") {
+                    LabeledContent("Source", value: pack.sourceName)
                     if pack.isRemote {
-                        LabeledContent("功能数量", value: String(pack.featureCount))
+                        LabeledContent("Feature Count", value: String(pack.featureCount))
                     }
-                    LabeledContent("键值数量", value: String(pack.entries.count))
-                    LabeledContent("预计变更", value: "新增 \(d.added) / 更新 \(d.updated)")
+                    LabeledContent("Key Count", value: String(pack.entries.count))
+                    LabeledContent("Expected Changes", value: String(localized: "\(d.added) New / \(d.updated) Updated"))
                     if d.skipped > 0 {
-                        LabeledContent("已排除", value: String(d.skipped))
+                        LabeledContent("Excluded", value: String(d.skipped))
                     }
                     Button {
                         asksApply = true
                     } label: {
-                        Label("写入微信缓存", systemImage: "checkmark")
+                        Label("Write to WeChat Cache", systemImage: "checkmark")
                     }
                     .disabled(!store.sandboxReady)
 
-                    Button("清除待写入配置", role: .destructive) {
+                    Button("Clear Pending Config", role: .destructive) {
                         store.stagedPack = nil
                     }
                 }
             }
 
             Section {
-                LabeledContent("当前来源", value: store.appliedSource)
-                LabeledContent("配置版本", value: store.remoteTimestamp ?? "未同步")
+                LabeledContent("Current Source", value: store.appliedSourceText)
+                LabeledContent("Config Version", value: store.remoteTimestamp ?? String(localized: "Not Synced"))
                 Button {
                     store.syncCatalog(stageForWrite: true)
                 } label: {
-                    Label("同步远程配置", systemImage: "icloud.and.arrow.down")
+                    Label("Sync Remote Config", systemImage: "icloud.and.arrow.down")
                 }
                 .disabled(store.isBusy)
 
@@ -645,41 +645,41 @@ struct ConfigManagerView: View {
                     urlDraft = store.remoteURL
                     showURLSheet = true
                 } label: {
-                    Label("配置远程地址", systemImage: "link")
+                    Label("Set Remote URL", systemImage: "link")
                 }
             } header: {
-                Text("远程配置")
+                Text("Remote Config")
             } footer: {
-                Text("只拉功能清单，写入时只改清单里列出的键，始终按覆写处理。")
+                Text("Only the feature list is downloaded. Writing changes only the keys in the list and always uses Merge mode.")
             }
 
-            Section("本地文件") {
+            Section("Local Files") {
                 Button {
                     showFileImporter = true
                 } label: {
-                    Label("导入灰度配置", systemImage: "square.and.arrow.down")
+                    Label("Import Experiment Config", systemImage: "square.and.arrow.down")
                 }
                 .disabled(store.isBusy)
 
                 Button {
                     showExportDialog = true
                 } label: {
-                    Label("导出灰度配置", systemImage: "square.and.arrow.up")
+                    Label("Export Experiment Config", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.allEntries.isEmpty || store.isBusy)
                 // 选择框挂在按钮上，iOS 26 的气泡才会指向它。
-                .confirmationDialog("导出格式", isPresented: $showExportDialog, titleVisibility: .visible) {
-                    Button("WCCC 加密格式 (*_ABTestConfig_New.json)") {
+                .confirmationDialog("Export Format", isPresented: $showExportDialog, titleVisibility: .visible) {
+                    Button("WCCC Encrypted (*_ABTestConfig_New.json)") {
                         if let url = store.exportCurrentConfig(encrypted: true) { onShare(url) }
                     }
-                    Button("明文 JSON") {
+                    Button("Plain JSON") {
                         if let url = store.exportCurrentConfig(encrypted: false) { onShare(url) }
                     }
-                    Button("取消", role: .cancel) {}
+                    Button("Cancel", role: .cancel) {}
                 }
             }
         }
-        .navigationTitle("灰度配置")
+        .navigationTitle("Experiment Config")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -698,24 +698,24 @@ struct ConfigManagerView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                     } header: {
-                        Text("远程 JSON 地址")
+                        Text("Remote JSON URL")
                     } footer: {
-                        Text("留空保存将恢复默认地址。")
+                        Text("Leave it empty and save to restore the default URL.")
                     }
                     Section {
-                        Button("恢复默认地址") {
+                        Button("Restore Default URL") {
                             urlDraft = WCLabStore.defaultRemoteURL
                         }
                     }
                 }
-                .navigationTitle("远程地址")
+                .navigationTitle("Remote URL")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button("取消") { showURLSheet = false }
+                        Button("Cancel") { showURLSheet = false }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("保存") {
+                        Button("Save") {
                             store.updateRemoteURL(urlDraft)
                             showURLSheet = false
                         }
@@ -724,15 +724,15 @@ struct ConfigManagerView: View {
                 }
             }
         }
-        .alert("写入微信缓存？", isPresented: $asksApply) {
-            Button("取消", role: .cancel) {}
-            Button("写入", role: store.applyMode == .replace && store.stagedPack?.isRemote != true ? .destructive : nil) {
+        .alert("Write to WeChat Cache?", isPresented: $asksApply) {
+            Button("Cancel", role: .cancel) {}
+            Button("Write", role: store.applyMode == .replace && store.stagedPack?.isRemote != true ? .destructive : nil) {
                 store.applyStagedPack()
             }
         } message: {
             Text(store.applyMode == .replace && store.stagedPack?.isRemote != true
-                 ? "替换模式将全量重建本地实验缓存，写入前会自动备份原文件。"
-                 : "覆写模式将保留原有键并写入配置包中的新值，请确认微信已退出后台。")
+                 ? String(localized: "Replace mode rebuilds the whole local experiment cache. The original files are backed up first.")
+                 : String(localized: "Merge mode keeps existing keys and writes the new values from the config. Make sure WeChat is fully closed."))
         }
     }
 }
@@ -746,8 +746,8 @@ struct BatchDescFilterView: View {
     private var items: [LabExperiment] {
         guard !search.isEmpty else { return store.experiments }
         return store.experiments.filter { exp in
-            exp.title.localizedCaseInsensitiveContains(search)
-                || (exp.desc ?? "").localizedCaseInsensitiveContains(search)
+            exp.localizedTitle.localizedCaseInsensitiveContains(search)
+                || (exp.localizedDesc ?? "").localizedCaseInsensitiveContains(search)
                 || exp.keys.contains { $0.key.localizedCaseInsensitiveContains(search) }
         }
     }
@@ -757,11 +757,11 @@ struct BatchDescFilterView: View {
             Section {
                 ForEach(items) { exp in
                     VStack(alignment: .leading, spacing: 4) {
-                        Toggle(exp.title, isOn: Binding(
+                        Toggle(exp.localizedTitle, isOn: Binding(
                             get: { !store.disabledFeatureIDs.contains(exp.id) },
                             set: { _ in store.toggleDisabledFeature(exp.id) }
                         ))
-                        if let desc = exp.desc, !desc.isEmpty {
+                        if let desc = exp.localizedDesc, !desc.isEmpty {
                             Text(desc)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -775,12 +775,12 @@ struct BatchDescFilterView: View {
                     .padding(.vertical, 3)
                 }
             } footer: {
-                Text("关闭的功能在批量写入时整组跳过。")
+                Text("Features turned off here are skipped entirely in batch writes.")
             }
         }
-        .navigationTitle("单项开关过滤")
+        .navigationTitle("Feature Filter")
         .navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $search, prompt: "搜索功能或 Key")
+        .searchable(text: $search, prompt: "Search features or keys")
     }
 }
 
@@ -794,50 +794,50 @@ struct HotUpdateView: View {
 
     var body: some View {
         Form {
-            Section("当前状态") {
-                LabeledContent("版本", value: store.hotUpdate?.versionHex ?? "无热更新")
-                LabeledContent("哈希", value: store.hotUpdate?.md5Short ?? "无")
+            Section("Current Status") {
+                LabeledContent("Version", value: store.hotUpdate?.versionHex ?? String(localized: "No Hot Update"))
+                LabeledContent("Hash", value: store.hotUpdate?.md5Short ?? String(localized: "None"))
                 if let hu = store.hotUpdate, hu.zipSize > 0 {
-                    LabeledContent("大小", value: ByteCountFormatter.string(fromByteCount: Int64(hu.zipSize), countStyle: .file))
+                    LabeledContent("Size", value: ByteCountFormatter.string(fromByteCount: Int64(hu.zipSize), countStyle: .file))
                 }
-                LabeledContent("解压目录", value: (store.hotUpdate?.hasExtractedDir == true) ? "存在" : "无")
+                LabeledContent("Extracted Folder", value: (store.hotUpdate?.hasExtractedDir == true) ? String(localized: "Present") : String(localized: "None"))
             }
 
             Section {
                 Button {
                     store.refreshHotUpdateStatus()
                 } label: {
-                    Label("重新检测", systemImage: "arrow.clockwise")
+                    Label("Check Again", systemImage: "arrow.clockwise")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
 
                 Button {
                     if let url = store.backupHotUpdate() { onShare(url) }
                 } label: {
-                    Label("备份热更新", systemImage: "square.and.arrow.up")
+                    Label("Back Up Hot Update", systemImage: "square.and.arrow.up")
                 }
                 .disabled(store.hotUpdate?.zipFileName == nil || store.isBusy)
 
                 Button {
                     showPicker = true
                 } label: {
-                    Label("恢复热更新", systemImage: "arrow.down.doc")
+                    Label("Restore Hot Update", systemImage: "arrow.down.doc")
                 }
                 .disabled(store.containerPath == nil || store.isBusy)
 
                 Button(role: .destructive) {
                     asksClear = true
                 } label: {
-                    Label("清空热更新", systemImage: "trash")
+                    Label("Clear Hot Update", systemImage: "trash")
                 }
                 .disabled(store.hotUpdate?.hasUpdate != true || store.isBusy)
             } header: {
-                Text("操作")
+                Text("Actions")
             } footer: {
-                Text("直接操作微信容器下 Library/Caches/Moss/WCUpdate 目录，重启微信后生效。")
+                Text("Works directly on Library/Caches/Moss/WCUpdate in the WeChat container. Restart WeChat to apply.")
             }
         }
-        .navigationTitle("热更新管理")
+        .navigationTitle("Manage Hot Updates")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -847,11 +847,11 @@ struct HotUpdateView: View {
         .documentPicker(isPresented: $showPicker, types: [.zip]) { url in
             store.restoreHotUpdate(from: url)
         }
-        .alert("清空热更新？", isPresented: $asksClear) {
-            Button("取消", role: .cancel) {}
-            Button("清空", role: .destructive) { store.clearHotUpdate() }
+        .alert("Clear Hot Update?", isPresented: $asksClear) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear", role: .destructive) { store.clearHotUpdate() }
         } message: {
-            Text("将删除 Moss/WCUpdate 目录，微信下次启动后会重新检查下发。")
+            Text("This deletes the Moss/WCUpdate folder. WeChat checks for a hot update again the next time it starts.")
         }
     }
 }
@@ -863,7 +863,7 @@ struct SessionLogView: View {
     @State private var copied = false
 
     private var text: String {
-        store.activityLogs.isEmpty ? "暂无操作日志。" : store.activityLogs.joined(separator: "\n")
+        store.activityLogs.isEmpty ? String(localized: "No activity yet.") : store.activityLogs.joined(separator: "\n")
     }
 
     var body: some View {
@@ -874,7 +874,7 @@ struct SessionLogView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
         }
-        .navigationTitle("日志")
+        .navigationTitle("Log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -897,7 +897,7 @@ struct SessionLogView: View {
                 .disabled(store.activityLogs.isEmpty)
             }
             ToolbarItem(placement: .topBarLeading) {
-                Button("清空") { store.clearLog() }
+                Button("Clear") { store.clearLog() }
                     .disabled(store.activityLogs.isEmpty)
             }
         }
@@ -926,7 +926,7 @@ struct ContainerPickerView: View {
                                     .foregroundStyle(Color(uiColor: .label))
                                     .lineLimit(1)
                                     .truncationMode(.middle)
-                                Text(app.bundleID.isEmpty ? "手动添加" : "(\(app.bundleID))")
+                                Text(app.bundleID.isEmpty ? String(localized: "Added Manually") : "(\(app.bundleID))")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(1)
@@ -943,7 +943,7 @@ struct ContainerPickerView: View {
                     .buttonStyle(.plain)
                 }
             } footer: {
-                Text("多开时分身各自一个容器，切换只影响当前操作的缓存目录。")
+                Text("Each cloned WeChat has its own container. Switching only changes which cache directory you work on.")
             }
 
             Section {
@@ -951,16 +951,16 @@ struct ContainerPickerView: View {
                     .font(.footnote.monospaced())
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                Button("添加") {
+                Button("Add") {
                     store.addManualAccount(manualPath)
                     dismiss()
                 }
                 .disabled(manualPath.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || store.isBusy)
             } header: {
-                Text("手动添加 mmexpt 目录")
+                Text("Add mmexpt Directory Manually")
             }
         }
-        .navigationTitle("微信容器")
+        .navigationTitle("WeChat Container")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -981,7 +981,7 @@ struct AccountPickerView: View {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("All")
-                            Text("修改同时写入 \(store.accounts.count) 个账号")
+                            Text("Changes are written to all \(store.accounts.count) accounts")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -1016,10 +1016,10 @@ struct AccountPickerView: View {
                     .buttonStyle(.plain)
                 }
             } footer: {
-                Text("默认 All：多账号时每个开关都会写入所有账号的缓存；选单个账号则只改那一个。")
+                Text("All is the default: with several accounts, every switch writes to the cache of each account. Pick one account to change only that one.")
             }
         }
-        .navigationTitle("账号")
+        .navigationTitle("Account")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

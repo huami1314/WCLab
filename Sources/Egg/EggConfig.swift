@@ -55,10 +55,10 @@ struct EggItem: Identifiable {
 
     var displayName: String {
         switch name {
-        case "Birthday Egg": return "生日"
-        case "Miss Egg": return "想你"
-        case "Kiss Egg": return "亲亲"
-        default: return name.isEmpty ? "未命名" : name
+        case "Birthday Egg": return String(localized: "Birthday")
+        case "Miss Egg": return String(localized: "Miss You")
+        case "Kiss Egg": return String(localized: "Kiss")
+        default: return name.isEmpty ? String(localized: "Untitled") : name
         }
     }
 

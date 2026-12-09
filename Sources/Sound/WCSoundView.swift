@@ -25,7 +25,7 @@ final class WCSoundModel: ObservableObject {
 
     func scan(container: String?) async {
         guard let container, !container.isEmpty else {
-            entries = []; message = "尚未定位微信容器"; return
+            entries = []; message = String(localized: "No WeChat container found yet."); return
         }
         loading = true; defer { loading = false }
         do {
@@ -73,7 +73,7 @@ final class WCSoundModel: ObservableObject {
         do {
             let data = try await store.prepareReplacement(from: url, selection: selection)
             try await store.apply(data, selection: selection, container: container, app: app)
-            message = "已替换 \(selection.entry.path.components(separatedBy: "/").last ?? "")，重启微信后生效。"
+            message = String(localized: "Replaced \(selection.entry.path.components(separatedBy: "/").last ?? ""). Restart WeChat to apply.")
             await scan(container: container)
         } catch {
             message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -84,7 +84,7 @@ final class WCSoundModel: ObservableObject {
         busyPath = selection.entry.path; defer { busyPath = nil }
         do {
             try await store.restore(selection, container: container, app: app)
-            message = "已还原原始铃声，重启微信后生效。"
+            message = String(localized: "Original sound restored. Restart WeChat to apply.")
             await scan(container: container)
         } catch {
             message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
@@ -106,11 +106,11 @@ struct WCSoundView: View {
     var body: some View {
         List {
             if model.loading && model.entries.isEmpty {
-                Section { HStack { ProgressView(); Text("读取中…").foregroundStyle(.secondary) } }
+                Section { HStack { ProgressView(); Text("Reading…").foregroundStyle(.secondary) } }
             } else if model.entries.isEmpty {
-                EmptyStatePlaceholder("没有铃声文件",
+                EmptyStatePlaceholder("No Sound Files",
                                       systemImage: "bell.slash",
-                                      description: Text(container == nil ? "先在「实验室」页定位微信容器。" : "微信容器里没有 Library/Sounds。"))
+                                      description: Text(container == nil ? String(localized: "Find the WeChat container on the Lab tab first.") : String(localized: "The WeChat container has no Library/Sounds folder.")))
             } else {
                 Section {
                     ForEach(model.entries) { entry in
@@ -124,14 +124,14 @@ struct WCSoundView: View {
                     }
                 } footer: {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("empty.mp3 是微信的通知音，替换它即可换提示音。")
-                        Text("列表中的音频不一定都是当前通知音，可先试听，确认后再替换。")
-                        if model.partial { Text("部分目录没读全（容器授权受限）。").foregroundStyle(.orange) }
+                        Text("empty.mp3 is WeChat's notification sound. Replace it to change the alert sound.")
+                        Text("Not every file here is a sound WeChat currently uses. Play it first, then replace it.")
+                        if model.partial { Text("Some folders couldn't be read completely (limited container access).").foregroundStyle(.orange) }
                     }
                 }
             }
         }
-        .navigationTitle("通知铃声")
+        .navigationTitle("Notification Sounds")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: container) { await model.scan(container: container) }
         .onDisappear { model.stopPreview() }
@@ -144,8 +144,8 @@ struct WCSoundView: View {
             }
             .presentationDetents([.medium])
         }
-        .alert("通知铃声", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button("好的", role: .cancel) { model.message = nil }
+        .alert("Notification Sounds", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+            Button("OK", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }
     }
 
@@ -159,7 +159,7 @@ struct WCSoundView: View {
                         .font(.body)
                         .foregroundStyle(.primary)
                     if isNotification {
-                        Text("通知音")
+                        Text("Notification")
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(.tint)
                             .padding(.horizontal, 6).padding(.vertical, 2)
@@ -206,42 +206,42 @@ struct SoundDetailView: View {
     var body: some View {
         List {
             Section {
-                LabeledContent("文件", value: name)
-                LabeledContent("路径", value: selection.entry.path)
-                LabeledContent("时长", value: String(format: "%.1f 秒", selection.duration))
+                LabeledContent("File", value: name)
+                LabeledContent("Path", value: selection.entry.path)
+                LabeledContent("Duration", value: String(localized: "\(String(format: "%.1f", selection.duration)) s"))
             } footer: {
                 if name == kWeChatNotificationSound {
-                    Text("这是微信的通知音，替换后收到消息就是新的提示音。")
+                    Text("This is WeChat's notification sound. After replacing it, new messages play the new sound.")
                 }
             }
 
             Section {
                 Button {
                     Task { await model.preview(selection.entry, container: container, app: app) }
-                } label: { Label("试听", systemImage: "play.circle") }
+                } label: { Label("Play", systemImage: "play.circle") }
 
                 Button {
                     picking = true
-                } label: { Label("替换为…", systemImage: "square.and.arrow.down") }
+                } label: { Label("Replace With…", systemImage: "square.and.arrow.down") }
                 .disabled(isBusy)
 
                 if selection.canRestore {
                     Button(role: .destructive) {
                         Task { await model.restore(selection: selection, container: container, app: app); onClose() }
-                    } label: { Label("还原原始铃声", systemImage: "arrow.uturn.backward") }
+                    } label: { Label("Restore Original Sound", systemImage: "arrow.uturn.backward") }
                     .disabled(isBusy)
                 }
             } footer: {
-                Text("导入的音频会自动转成与原铃声相同的格式、采样率和声道。替换后需重启微信。")
+                Text("Imported audio is converted to the same format, sample rate and channels as the original. Restart WeChat after replacing.")
             }
 
             if isBusy {
-                Section { HStack { ProgressView(); Text("处理中…").foregroundStyle(.secondary) } }
+                Section { HStack { ProgressView(); Text("Processing…").foregroundStyle(.secondary) } }
             }
         }
         .navigationTitle(name)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("关闭") { model.stopPreview(); onClose() } } }
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { model.stopPreview(); onClose() } } }
         .documentPicker(isPresented: $picking, types: audioTypes) { url in
             Task { await model.apply(url: url, selection: selection, container: container, app: app); onClose() }
         }

@@ -13,7 +13,7 @@ enum VersionInfo {
     /// 侧载 / 自签走 worse_query 的上限。
     static let sideloadMax = "iOS 27.3 beta 1"
     /// 关于页「兼容系统」那一行的概括。
-    static let summary = "巨魔 16.0+ · 侧载 ≤ 27.3b1"
+    static let summary = String(localized: "TrollStore 16.0+ · Sideload ≤ 27.3b1")
     /// 当前设备系统版本。
     static var current: String { UIDevice.current.systemVersion }
 }
@@ -31,18 +31,18 @@ struct InstallRoute: Identifiable {
 enum InstallGuide {
     static let routes: [InstallRoute] = [
         InstallRoute(
-            title: "巨魔安装",
+            title: String(localized: "TrollStore"),
             badge: ".tipa",
-            support: "iOS 16.0 及以上",
-            points: ["装得上巨魔即可，不受系统版本限制", "直接读写微信容器"],
-            note: "沙盒自检显示 direct: ok 即正常。"
+            support: String(localized: "iOS 16.0 and later"),
+            points: [String(localized: "Works on any iOS version TrollStore can be installed on"), String(localized: "Reads and writes the WeChat container directly")],
+            note: String(localized: "It works when the sandbox self-check shows direct: ok.")
         ),
         InstallRoute(
-            title: "侧载 / 自签",
+            title: String(localized: "Sideload / Self-Signed"),
             badge: ".ipa",
-            support: "iOS 27.3 beta 1 及以下",
-            points: ["iOS 26.x 需要 alt flags"],
-            note: "更高版本 worse_query 暂未适配，能否访问以沙盒自检为准。"
+            support: String(localized: "iOS 27.3 beta 1 and earlier"),
+            points: [String(localized: "iOS 26.x needs alt flags")],
+            note: String(localized: "worse_query doesn't support later versions yet. The sandbox self-check shows whether access works.")
         ),
     ]
 }
@@ -103,7 +103,7 @@ struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     ForEach(InstallGuide.routes) { InstallRouteCard(route: $0) }
-                    Text("当前设备：iOS \(VersionInfo.current)")
+                    Text("This device: iOS \(VersionInfo.current)")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -113,7 +113,7 @@ struct OnboardingView: View {
             }
 
             Button(action: onContinue) {
-                Text("开始使用")
+                Text("Get Started")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
@@ -130,9 +130,9 @@ struct OnboardingView: View {
             HStack(spacing: 10) {
                 BrandMark(size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("安装与兼容")
+                    Text("Install & Compatibility")
                         .font(.title2.weight(.bold))
-                    Text("先确认你的系统是否受支持")
+                    Text("Check that your iOS version is supported")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

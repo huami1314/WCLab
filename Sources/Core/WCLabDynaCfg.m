@@ -122,7 +122,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
     BOOL ok = unlink(path.fileSystemRepresentation) == 0 || errno == ENOENT;
     int err = errno;
     if (token >= 0) WCReleaseAccess(token);
-    if (!ok && outError) *outError = [NSString stringWithFormat:@"删除 dynacfg.xml 失败 errno=%d", err];
+    if (!ok && outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Couldn't delete dynacfg.xml, errno=%d", nil), err];
     return ok;
 }
 
@@ -159,7 +159,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
                 error:(NSString **)outError {
     WCLabDynaCfg *cfg = [self loadForExptDirectory:exptDir];
     if (!cfg) {
-        if (outError) *outError = @"找不到账号目录";
+        if (outError) *outError = NSLocalizedString(@"Account directory not found", nil);
         return NO;
     }
     NSString *dir = cfg.xmlPath.stringByDeletingLastPathComponent;
@@ -174,7 +174,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
         NSData *xmlData = [WCExptStore readFile:cfg.xmlPath diagnostic:&diag];
         xml = xmlData ? [[NSString alloc] initWithData:xmlData encoding:NSUTF8StringEncoding] : nil;
         if (!xml) {
-            if (outError) *outError = diag ?: @"读不了 dynacfg.xml";
+            if (outError) *outError = diag ?: NSLocalizedString(@"Couldn't read dynacfg.xml", nil);
             return NO;
         }
     } else {
@@ -186,7 +186,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
         id value = xmlItems[key];
         newXml = WCXmlSettingItem(newXml, key, [value isKindOfClass:NSString.class] ? value : nil);
         if (!newXml) {
-            if (outError) *outError = @"dynacfg.xml 里没有 </dynacfg>，格式不认识";
+            if (outError) *outError = NSLocalizedString(@"dynacfg.xml has no </dynacfg>. Unrecognized format", nil);
             return NO;
         }
     }
@@ -194,7 +194,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
     BOOL xmlChanged = ![newXml isEqualToString:xml] && (cfg.xmlExists || WCXmlItems(newXml).count > 0);
     if (xmlChanged &&
         ![WCExptStore writeData:[newXml dataUsingEncoding:NSUTF8StringEncoding] toPath:cfg.xmlPath diagnostic:&diag]) {
-        if (outError) *outError = [NSString stringWithFormat:@"写 dynacfg.xml 失败：%@", diag ?: @"未知"];
+        if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Couldn't write dynacfg.xml: %@", nil), diag ?: NSLocalizedString(@"unknown", nil)];
         return NO;
     }
 
@@ -210,7 +210,7 @@ static void WCSetPathLocked(NSString *path, BOOL locked) {
         if (split && ![updated isEqualToDictionary:split]) {
             NSData *archived = [NSKeyedArchiver archivedDataWithRootObject:updated requiringSecureCoding:NO error:nil];
             if (!archived || ![WCExptStore writeData:archived toPath:cfg.splitPath diagnostic:&diag]) {
-                if (outError) *outError = [NSString stringWithFormat:@"写 DynaCfg_split.archive 失败：%@", diag ?: @"归档失败"];
+                if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Couldn't write DynaCfg_split.archive: %@", nil), diag ?: NSLocalizedString(@"archiving failed", nil)];
                 return NO;
             }
         }

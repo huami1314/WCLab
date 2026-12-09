@@ -14,18 +14,18 @@ struct BackupsView: View {
                 Button {
                     store.createManualBackup()
                 } label: {
-                    Label("创建备份", systemImage: "plus.circle.fill")
+                    Label("Create Backup", systemImage: "plus.circle.fill")
                 }
                 .disabled(!store.sandboxReady)
             } footer: {
-                Text("每次修改实验缓存前会自动创建一份备份，最多保留最近 15 份。")
+                Text("A backup is created automatically before each change to the experiment cache. The latest 15 are kept.")
             }
 
             if store.backups.isEmpty {
                 EmptyStatePlaceholder(
-                    "暂无备份",
+                    "No Backups",
                     systemImage: "externaldrive.badge.timemachine",
-                    description: Text("写入实验缓存前会自动备份原文件。")
+                    description: Text("The original files are backed up automatically before writing to the experiment cache.")
                 )
             }
 
@@ -40,12 +40,12 @@ struct BackupsView: View {
                                 .fontWeight(.medium)
                             Spacer()
                         }
-                        Text([item.accountLabel.map { "账号 \($0)" }, "\(item.fileCount) 个文件", item.sizeText]
+                        Text([item.accountLabel.map { String(localized: "Account \($0)") }, String(localized: "\(item.fileCount) files"), item.sizeText]
                                 .compactMap { $0 }.joined(separator: " · "))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                         HStack {
-                            Button("还原到此备份") {
+                            Button("Restore This Backup") {
                                 restoring = item
                             }
                             .disabled(!store.sandboxReady)
@@ -58,50 +58,51 @@ struct BackupsView: View {
                     .padding(.vertical, 4)
                 }
                 .swipeActions(allowsFullSwipe: false) {
-                    Button("删除") { deleting = item }
+                    Button("Delete") { deleting = item }
                         .tint(.red)
                 }
             }
         }
-        .navigationTitle("备份")
+        .navigationTitle("Backups")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("清空", role: .destructive) { asksClearAll = true }
+                Button("Clear", role: .destructive) { asksClearAll = true }
                     .tint(.red)
                     .disabled(store.backups.isEmpty)
             }
         }
         .disabled(store.isBusy)
         .refreshable { store.refreshBackups() }
-        .alert("还原此备份？", isPresented: Binding(
+        .alert("Restore This Backup?", isPresented: Binding(
             get: { restoring != nil },
             set: { if !$0 { restoring = nil } }
         )) {
-            Button("取消", role: .cancel) { restoring = nil }
-            Button("还原", role: .destructive) {
+            Button("Cancel", role: .cancel) { restoring = nil }
+            Button("Restore", role: .destructive) {
                 if let b = restoring { store.restoreBackup(b) }
                 restoring = nil
             }
         } message: {
-            Text("将把备份中的缓存文件写回\(restoring?.accountLabel.map { "账号 \($0) 的" } ?? "")微信 mmexpt 目录，请确认微信已彻底退出后台。")
+            Text(restoring?.accountLabel.map { String(localized: "The cache files in this backup will be written back to the WeChat mmexpt directory of account \($0). Make sure WeChat is fully closed.") }
+                 ?? String(localized: "The cache files in this backup will be written back to the WeChat mmexpt directory. Make sure WeChat is fully closed."))
         }
-        .alert("清空全部备份？", isPresented: $asksClearAll) {
-            Button("取消", role: .cancel) {}
-            Button("清空", role: .destructive) { store.deleteAllBackups() }
+        .alert("Delete All Backups?", isPresented: $asksClearAll) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear", role: .destructive) { store.deleteAllBackups() }
         } message: {
-            Text("将删除 \(store.backups.count) 份本地备份，不会改动微信缓存。")
+            Text("This deletes \(store.backups.count) local backups. The WeChat cache isn't changed.")
         }
-        .alert("删除此备份？", isPresented: Binding(
+        .alert("Delete This Backup?", isPresented: Binding(
             get: { deleting != nil },
             set: { if !$0 { deleting = nil } }
         )) {
-            Button("取消", role: .cancel) { deleting = nil }
-            Button("删除", role: .destructive) {
+            Button("Cancel", role: .cancel) { deleting = nil }
+            Button("Delete", role: .destructive) {
                 if let b = deleting { store.deleteBackup(b) }
                 deleting = nil
             }
         } message: {
-            Text("此操作仅移除本地备份文件，不会改动微信缓存。")
+            Text("Only the local backup files are removed. The WeChat cache isn't changed.")
         }
     }
 }

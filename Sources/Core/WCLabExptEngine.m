@@ -151,11 +151,11 @@ static BOOL WCParseContainer(NSData *data,
                              WCLabContainerHeader *_Nullable header,
                              NSString *_Nullable *_Nullable error) {
     if (!data) {
-        if (error) *error = @"数据为空";
+        if (error) *error = NSLocalizedString(@"Data is empty", nil);
         return NO;
     }
     if (data.length > kMaxContainerSize) {
-        if (error) *error = @"文件超过 64MB 限制";
+        if (error) *error = NSLocalizedString(@"The file is larger than the 64 MB limit", nil);
         return NO;
     }
     const uint8_t *b = (const uint8_t *)data.bytes;
@@ -197,7 +197,7 @@ static BOOL WCParseContainer(NSData *data,
 
     if (error) {
         *error = [NSString stringWithFormat:
-                  @"容器结构校验失败（带头于偏移 %lu 中断；无头于偏移 %lu 中断），文件 %lu 字节，头部：%@",
+                  NSLocalizedString(@"Container structure check failed (with header: stopped at offset %lu; without header: stopped at offset %lu), file %lu bytes, header: %@", nil),
                   (unsigned long)failA, (unsigned long)failB, (unsigned long)len, WCHexPreview(data, 32)];
     }
     return NO;
@@ -444,7 +444,7 @@ static NSString *_Nullable WCLabBackupFiles(NSString *dir, NSData *keyData, NSDa
     }
 
     if (![fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:nil]) {
-        [log appendString:@"创建备份目录失败\n"];
+        [log appendString:NSLocalizedString(@"Couldn't create the backup folder\n", nil)];
         return nil;
     }
 
@@ -452,7 +452,7 @@ static NSString *_Nullable WCLabBackupFiles(NSString *dir, NSData *keyData, NSDa
     NSString *itemBackup = [folder stringByAppendingPathComponent:kItemCacheName];
     if (![keyData writeToFile:keyBackup atomically:YES] ||
         ![itemData writeToFile:itemBackup atomically:YES]) {
-        [log appendString:@"写入备份文件失败\n"];
+        [log appendString:NSLocalizedString(@"Couldn't write the backup files\n", nil)];
         return nil;
     }
     [dir writeToFile:[folder stringByAppendingPathComponent:WCExptBackupSourceFile]
@@ -465,7 +465,7 @@ static NSString *_Nullable WCLabBackupFiles(NSString *dir, NSData *keyData, NSDa
         [fm removeItemAtPath:[root stringByAppendingPathComponent:all[i]] error:nil];
     }
 
-    [log appendFormat:@"已备份原缓存到 Backups/%@\n", stamp];
+    [log appendFormat:NSLocalizedString(@"Backed up the original cache to Backups/%@\n", nil), stamp];
     return stamp;
 }
 
@@ -487,34 +487,34 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     if (newItemData) {
         NSString *diag = nil;
         if (![WCExptStore writeData:newItemData toPath:itemPath diagnostic:&diag]) {
-            [log appendFormat:@"写入 %@ 失败：%@\n", kItemCacheName, diag ?: @"未知"];
+            [log appendFormat:NSLocalizedString(@"Couldn't write %@: %@\n", nil), kItemCacheName, diag ?: NSLocalizedString(@"unknown", nil)];
             return NO;
         }
         NSData *check = [WCExptStore readFile:itemPath diagnostic:nil];
         if (![check isEqualToData:newItemData]) {
-            [log appendFormat:@"%@ 回读校验失败，已自动回滚\n", kItemCacheName];
+            [log appendFormat:NSLocalizedString(@"%@ failed read-back verification and was rolled back\n", nil), kItemCacheName];
             [WCExptStore writeData:origItemData toPath:itemPath diagnostic:nil];
             return NO;
         }
-        [log appendFormat:@"%@ 写入并校验通过（%lu → %lu B）\n",
+        [log appendFormat:NSLocalizedString(@"%@ written and verified (%lu → %lu B)\n", nil),
          kItemCacheName, (unsigned long)origItemData.length, (unsigned long)newItemData.length];
     }
 
     if (newKeyData) {
         NSString *diag = nil;
         if (![WCExptStore writeData:newKeyData toPath:keyPath diagnostic:&diag]) {
-            [log appendFormat:@"写入 %@ 失败：%@，正在回滚 item\n", kKeyCacheName, diag ?: @"未知"];
+            [log appendFormat:NSLocalizedString(@"Couldn't write %@: %@. Rolling back item\n", nil), kKeyCacheName, diag ?: NSLocalizedString(@"unknown", nil)];
             if (newItemData) [WCExptStore writeData:origItemData toPath:itemPath diagnostic:nil];
             return NO;
         }
         NSData *check = [WCExptStore readFile:keyPath diagnostic:nil];
         if (![check isEqualToData:newKeyData]) {
-            [log appendFormat:@"%@ 回读校验失败，已回滚两表\n", kKeyCacheName];
+            [log appendFormat:NSLocalizedString(@"%@ failed read-back verification. Both tables were rolled back\n", nil), kKeyCacheName];
             [WCExptStore writeData:origKeyData toPath:keyPath diagnostic:nil];
             if (newItemData) [WCExptStore writeData:origItemData toPath:itemPath diagnostic:nil];
             return NO;
         }
-        [log appendFormat:@"%@ 写入并校验通过（%lu → %lu B）\n",
+        [log appendFormat:NSLocalizedString(@"%@ written and verified (%lu → %lu B)\n", nil),
          kKeyCacheName, (unsigned long)origKeyData.length, (unsigned long)newKeyData.length];
     }
 
@@ -618,7 +618,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
                 NSData *patched = WCPatchItemExptArgs(ivs[iIdx], key, val, YES, NULL);
                 if (!patched) {
                     // 解析不了就整批放弃：重建 item 会丢掉同一 item 里其它实验的参数。
-                    if (outError) *outError = [NSString stringWithFormat:@"无法解析 %@ 所在的实验条目（exptId=%@），已放弃写入", key, eid];
+                    if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Can't parse the experiment entry for %@ (exptId=%@). Nothing was written", nil), key, eid];
                     return NO;
                 }
                 ivs[iIdx] = patched;
@@ -658,7 +658,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
                     keyIdxMap[key] = @(ks.count);
                     [ks addObject:[key dataUsingEncoding:NSUTF8StringEncoding]];
                     [kvs addObject:[donorEid dataUsingEncoding:NSUTF8StringEncoding]];
-                    if (outStrategy) *outStrategy = [NSString stringWithFormat:@"复用已有 item（exptId=%@）", donorEid];
+                    if (outStrategy) *outStrategy = [NSString stringWithFormat:NSLocalizedString(@"reused existing item (exptId=%@)", nil), donorEid];
                     reused = YES;
                     added++;
                 }
@@ -706,7 +706,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     snap.ok = NO;
 
     if (!dir.length) {
-        snap.log = @"mmexpt 目录为空";
+        snap.log = NSLocalizedString(@"The mmexpt directory path is empty", nil);
         return snap;
     }
 
@@ -716,7 +716,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSData *keyData = [WCExptStore readFile:keyPath diagnostic:&kDiag];
     NSData *itemData = [WCExptStore readFile:itemPath diagnostic:&iDiag];
     if (!keyData || !itemData) {
-        snap.log = [NSString stringWithFormat:@"读取缓存失败（key: %@, item: %@）",
+        snap.log = [NSString stringWithFormat:NSLocalizedString(@"Couldn't read the cache (key: %@, item: %@)", nil),
                     kDiag ?: @"OK", iDiag ?: @"OK"];
         return snap;
     }
@@ -730,11 +730,11 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSMutableArray<NSData *> *ivs = [NSMutableArray array];
     NSString *err = nil;
     if (!WCParseContainer(keyData, ks, kvs, NULL, &err)) {
-        snap.log = [NSString stringWithFormat:@"%@ 解析失败：%@", kKeyCacheName, err];
+        snap.log = [NSString stringWithFormat:NSLocalizedString(@"Couldn't parse %@: %@", nil), kKeyCacheName, err];
         return snap;
     }
     if (!WCParseContainer(itemData, iks, ivs, NULL, &err)) {
-        snap.log = [NSString stringWithFormat:@"%@ 解析失败：%@", kItemCacheName, err];
+        snap.log = [NSString stringWithFormat:NSLocalizedString(@"Couldn't parse %@: %@", nil), kItemCacheName, err];
         return snap;
     }
 
@@ -783,7 +783,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     snap.keyValues = kv;
     snap.keyCount = entries.count;
     snap.itemCount = iks.count;
-    snap.log = [NSString stringWithFormat:@"读取成功：%lu 个有效键值，%lu 条 item（key %.1f KB / item %.1f KB）",
+    snap.log = [NSString stringWithFormat:NSLocalizedString(@"Read OK: %lu valid keys, %lu items (key %.1f KB / item %.1f KB)", nil),
                 (unsigned long)entries.count, (unsigned long)iks.count,
                 keyData.length / 1024.0, itemData.length / 1024.0];
     return snap;
@@ -793,7 +793,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     WCLabKeyState *state = [WCLabKeyState new];
     NSMutableString *log = [NSMutableString string];
     if (!key.length || !dir.length) {
-        state.log = @"参数为空";
+        state.log = NSLocalizedString(@"Missing parameters", nil);
         return state;
     }
 
@@ -802,7 +802,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSData *keyData = [WCExptStore readFile:keyPath diagnostic:nil];
     NSData *itemData = [WCExptStore readFile:itemPath diagnostic:nil];
     if (!keyData || !itemData) {
-        state.log = @"读取缓存文件失败";
+        state.log = NSLocalizedString(@"Couldn't read the cache files", nil);
         return state;
     }
 
@@ -813,7 +813,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSString *err = nil;
     if (!WCParseContainer(keyData, ks, kvs, NULL, &err) ||
         !WCParseContainer(itemData, iks, ivs, NULL, &err)) {
-        state.log = [NSString stringWithFormat:@"容器解析失败：%@", err ?: @"未知"];
+        state.log = [NSString stringWithFormat:NSLocalizedString(@"Couldn't parse the container: %@", nil), err ?: NSLocalizedString(@"unknown", nil)];
         return state;
     }
 
@@ -828,7 +828,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
         }
     }
     if (!state.exists) {
-        [log appendFormat:@"%@ 当前不在本地缓存中", key];
+        [log appendFormat:NSLocalizedString(@"%@ isn't in the local cache", nil), key];
         state.log = log;
         return state;
     }
@@ -856,7 +856,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     if (!key.length || !value.length || !dir.length) {
         WCLabWriteResult *r = [WCLabWriteResult new];
         r.ok = NO;
-        r.log = @"参数为空";
+        r.log = NSLocalizedString(@"Missing parameters", nil);
         return r;
     }
     return [self applyBatch:@{ key: value } replaceAll:NO inDirectory:dir];
@@ -871,7 +871,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     result.ok = NO;
 
     if (!key.length || !dir.length) {
-        result.log = @"参数为空";
+        result.log = NSLocalizedString(@"Missing parameters", nil);
         return result;
     }
 
@@ -880,7 +880,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSData *keyData = [WCExptStore readFile:keyPath diagnostic:nil];
     NSData *itemData = [WCExptStore readFile:itemPath diagnostic:nil];
     if (!keyData || !itemData) {
-        result.log = @"读取缓存文件失败";
+        result.log = NSLocalizedString(@"Couldn't read the cache files", nil);
         return result;
     }
 
@@ -892,7 +892,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSString *err = nil;
     if (!WCParseContainer(keyData, ks, kvs, &kh, &err) ||
         !WCParseContainer(itemData, iks, ivs, &ih, &err)) {
-        result.log = [NSString stringWithFormat:@"结构校验未通过，已拒绝操作：%@", err ?: @"未知"];
+        result.log = [NSString stringWithFormat:NSLocalizedString(@"Structure check failed. The operation was refused: %@", nil), err ?: NSLocalizedString(@"unknown", nil)];
         return result;
     }
 
@@ -952,17 +952,17 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
         }
         if (removedKeys == 0 && removedItems == 0) {
             result.ok = YES;
-            result.log = [NSString stringWithFormat:@"%@ 已不在缓存中，无需还原", key];
+            result.log = [NSString stringWithFormat:NSLocalizedString(@"%@ is no longer in the cache. Nothing to restore", nil), key];
             return result;
         }
         result.removedCount = removedKeys;
-        [log appendFormat:@"移除 %@（key 表删 %lu 条，item 表删 %lu 条）\n",
+        [log appendFormat:NSLocalizedString(@"Removed %@ (%lu from the key table, %lu from the item table)\n", nil),
          key, (unsigned long)removedKeys, (unsigned long)removedItems];
         newKeyData = WCEncodeContainer(ks, kvs, kh.hasHeader);
         newItemData = WCEncodeContainer(iks, ivs, ih.hasHeader);
     } else {
         if (!resolvedEidBytes.length) {
-            result.log = @"还原失败：缺少原始 exptId";
+            result.log = NSLocalizedString(@"Restore failed: the original exptId is missing", nil);
             return result;
         }
         NSUInteger itemIdx = NSNotFound;
@@ -991,7 +991,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
         }
         newKeyData = WCEncodeContainer(ks, kvs, kh.hasHeader);
         result.updatedCount = 1;
-        [log appendFormat:@"恢复 %@ 为原始 item（%lu 字节）\n", key, (unsigned long)itemBytes.length];
+        [log appendFormat:NSLocalizedString(@"Restored %@ to the original item (%lu bytes)\n", nil), key, (unsigned long)itemBytes.length];
     }
 
     NSString *backupName = nil;
@@ -1014,7 +1014,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     result.ok = NO;
 
     if (!dir.length || entries.count == 0) {
-        result.log = @"目录或待写入条目为空";
+        result.log = NSLocalizedString(@"No directory or nothing to write", nil);
         return result;
     }
 
@@ -1038,14 +1038,14 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
                           updated:&updated
                          strategy:&strategy
                             error:&err]) {
-        result.log = err ?: @"批量编码失败";
+        result.log = err ?: NSLocalizedString(@"Batch encoding failed", nil);
         return result;
     }
 
-    [log appendFormat:@"模式：%@，待写入 %lu 项（新增 %lu / 覆写 %lu）\n",
-     replaceAll ? @"替换" : @"覆写", (unsigned long)entries.count,
+    [log appendFormat:NSLocalizedString(@"Mode: %@, %lu entries to write (%lu new / %lu overwritten)\n", nil),
+     replaceAll ? NSLocalizedString(@"Replace", nil) : NSLocalizedString(@"Merge", nil), (unsigned long)entries.count,
      (unsigned long)added, (unsigned long)updated];
-    if (strategy.length) [log appendFormat:@"写入方式：%@\n", strategy];
+    if (strategy.length) [log appendFormat:NSLocalizedString(@"Write method: %@\n", nil), strategy];
 
     NSString *backupName = nil;
     if (!WCLabAtomicWritePair(dir, keyData, itemData, newKeyData, newItemData, &backupName, log)) {
@@ -1069,7 +1069,7 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     NSData *keyData = [WCExptStore readFile:keyPath diagnostic:nil];
     NSData *itemData = [WCExptStore readFile:itemPath diagnostic:nil];
     if (!keyData || !itemData) {
-        if (outLog) *outLog = @"无法读取 exptappkey.cache 或 exptappitem.cache";
+        if (outLog) *outLog = NSLocalizedString(@"Can't read exptappkey.cache or exptappitem.cache", nil);
         return nil;
     }
     NSString *stamp = WCLabBackupFiles(dir, keyData, itemData, log);
@@ -1081,20 +1081,20 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
 
 + (NSString *)verifyKey:(NSString *)key inDirectory:(NSString *)dir {
     NSMutableString *out = [NSMutableString string];
-    [out appendFormat:@"校验 Key：%@\n目录：%@\n\n", key, dir];
+    [out appendFormat:NSLocalizedString(@"Verifying key: %@\nDirectory: %@\n\n", nil), key, dir];
 
     WCLabKeyState *state = [self stateForKey:key inDirectory:dir];
     if (!state.exists) {
-        [out appendFormat:@"[FAIL] 未在 %@ 中找到该 Key\n", kKeyCacheName];
+        [out appendFormat:NSLocalizedString(@"[FAIL] Key not found in %@\n", nil), kKeyCacheName];
         return out;
     }
-    [out appendFormat:@"[OK] key 表命中 → exptId = %@\n", state.exptId ?: @"?"];
+    [out appendFormat:NSLocalizedString(@"[OK] Found in the key table → exptId = %@\n", nil), state.exptId ?: @"?"];
 
     if (!state.itemBytes.length) {
-        [out appendFormat:@"[FAIL] %@ 中缺少对应 item（映射断裂）\n", kItemCacheName];
+        [out appendFormat:NSLocalizedString(@"[FAIL] The matching item is missing in %@ (broken mapping)\n", nil), kItemCacheName];
         return out;
     }
-    [out appendFormat:@"[OK] item 表命中（%lu 字节）\n", (unsigned long)state.itemBytes.length];
+    [out appendFormat:NSLocalizedString(@"[OK] Found in the item table (%lu bytes)\n", nil), (unsigned long)state.itemBytes.length];
 
     // 解析 MMExptItem 关键字段
     const uint8_t *b = (const uint8_t *)state.itemBytes.bytes;
@@ -1126,13 +1126,13 @@ static BOOL WCLabAtomicWritePair(NSString *dir,
     uint32_t now = (uint32_t)[[NSDate date] timeIntervalSince1970];
     unsigned long long parsedEid = state.exptId.length ? strtoull(state.exptId.UTF8String, NULL, 10) : 0;
 
-    [out appendFormat:@"  exptId 非零：%@ (%llu)\n", fExptId != 0 ? @"通过" : @"失败", (unsigned long long)fExptId];
-    [out appendFormat:@"  两表 ID 一致：%@\n", parsedEid == fExptId ? @"通过" : @"失败"];
-    [out appendFormat:@"  isReady 有效期：%@ (start=%llu, end=%llu)\n",
-     (fStart <= now && (fEnd == 0 || fEnd >= now)) ? @"有效" : @"未生效/已过期",
+    [out appendFormat:NSLocalizedString(@"  exptId is non-zero: %@ (%llu)\n", nil), fExptId != 0 ? NSLocalizedString(@"pass", nil) : NSLocalizedString(@"fail", nil), (unsigned long long)fExptId];
+    [out appendFormat:NSLocalizedString(@"  IDs match in both tables: %@\n", nil), parsedEid == fExptId ? NSLocalizedString(@"pass", nil) : NSLocalizedString(@"fail", nil)];
+    [out appendFormat:NSLocalizedString(@"  isReady validity: %@ (start=%llu, end=%llu)\n", nil),
+     (fStart <= now && (fEnd == 0 || fEnd >= now)) ? NSLocalizedString(@"valid", nil) : NSLocalizedString(@"not started/expired", nil),
      (unsigned long long)fStart, (unsigned long long)fEnd];
-    [out appendFormat:@"  exptArgs 存在：%@，读取值 = \"%@\"\n",
-     hasArgs ? @"通过" : @"失败", state.value ?: @"(nil)"];
+    [out appendFormat:NSLocalizedString(@"  exptArgs present: %@, value read = \"%@\"\n", nil),
+     hasArgs ? NSLocalizedString(@"pass", nil) : NSLocalizedString(@"fail", nil), state.value ?: @"(nil)"];
     [out appendFormat:@"  fromSystem = %llu, useFlag = %llu\n",
      (unsigned long long)fFromSystem, (unsigned long long)fUseFlag];
 

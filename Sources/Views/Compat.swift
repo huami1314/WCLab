@@ -9,11 +9,11 @@ import SwiftUI
 
 /// iOS 16 没有 ContentUnavailableView，这里补一个观感接近的占位视图；17 及以上直接用系统的。
 struct EmptyStatePlaceholder: View {
-    private let title: String
+    private let title: LocalizedStringKey
     private let systemImage: String
     private let description: Text?
 
-    init(_ title: String, systemImage: String, description: Text? = nil) {
+    init(_ title: LocalizedStringKey, systemImage: String, description: Text? = nil) {
         self.title = title
         self.systemImage = systemImage
         self.description = description
@@ -55,8 +55,8 @@ struct SearchEmptyPlaceholder: View {
         if #available(iOS 17.0, *) {
             ContentUnavailableView.search(text: text)
         } else {
-            EmptyStatePlaceholder("无结果", systemImage: "magnifyingglass",
-                                  description: Text("没有匹配“\(text)”的键。"))
+            EmptyStatePlaceholder("No Results", systemImage: "magnifyingglass",
+                                  description: Text("No keys match “\(text)”."))
         }
     }
 }

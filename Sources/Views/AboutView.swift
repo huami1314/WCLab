@@ -24,19 +24,19 @@ struct AboutView: View {
                 NavigationLink {
                     CompatibilityView()
                 } label: {
-                    row("兼容系统", value: VersionInfo.summary)
+                    row("Compatibility", value: VersionInfo.summary)
                 }
                 Button {
                     showsGuide = true
                 } label: {
-                    Label("安装指南", systemImage: "questionmark.circle")
+                    Label("Install Guide", systemImage: "questionmark.circle")
                         .foregroundStyle(Color(uiColor: .label))
                 }
             } footer: {
-                Text("巨魔装 .tipa 直接读写微信容器；侧载装 .ipa 走 worse_query。")
+                Text("With TrollStore, install the .tipa to read and write the WeChat container directly. When sideloading, install the .ipa, which uses worse_query.")
             }
 
-            Section("环境信息") {
+            Section("Environment") {
                 Button {
                     showsGroupSheet = true
                 } label: {
@@ -49,21 +49,21 @@ struct AboutView: View {
                     .foregroundStyle(Color(uiColor: .label))
                     .contentShape(Rectangle())
                 }
-                row("微信容器", value: store.containerPath.map { ($0 as NSString).lastPathComponent } ?? "未定位")
+                row("WeChat Container", value: store.containerPath.map { ($0 as NSString).lastPathComponent } ?? String(localized: "Not Found"))
             }
 
             Section {
                 NavigationLink {
                     CreditsView()
                 } label: {
-                    Label("鸣谢与许可", systemImage: "text.book.closed")
+                    Label("Credits & Licenses", systemImage: "text.book.closed")
                 }
             } footer: {
                 aboutFooter.padding(.top, 8)
             }
         }
         .compatListSectionSpacing(16)
-        .navigationTitle("关于")
+        .navigationTitle("About")
         .sheet(isPresented: $showsGroupSheet) {
             NavigationStack { SandboxSettingsView() }
                 .presentationDetents([.medium, .large])
@@ -75,7 +75,7 @@ struct AboutView: View {
     }
 
     /// 单行行的标题 + 值：标题永不换行，值放不下就从中间截断。
-    private func row(_ title: String, value: String) -> some View {
+    private func row(_ title: LocalizedStringKey, value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(title)
                 .lineLimit(1)
@@ -156,14 +156,14 @@ struct CompatibilityView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 ForEach(InstallGuide.routes) { InstallRouteCard(route: $0) }
-                Link("worse_query 兼容性", destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
+                Link("worse_query Compatibility", destination: URL(string: "https://github.com/forcequitOS/worse_query")!)
                     .font(.footnote)
                     .padding(.leading, 4)
             }
             .padding(20)
         }
         .background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
-        .navigationTitle("兼容系统")
+        .navigationTitle("Compatibility")
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -173,7 +173,7 @@ struct CompatibilityView: View {
 struct CreditsView: View {
     var body: some View {
         List {
-            Section("许可") {
+            Section("License") {
                 NavigationLink {
                     LicenseTextView(title: "GNU GPL v3", resource: "WCLab-GPL-3.0")
                 } label: {
@@ -181,14 +181,14 @@ struct CreditsView: View {
                 }
             }
 
-            Section("鸣谢") {
+            Section("Credits") {
                 credit("WCDuoGlass", author: "PIE-xu", url: "https://github.com/PIE-xu/WCDuoGlass")
                 credit("worse_query", author: "forcequitOS · Taj C", url: "https://github.com/forcequitOS/worse_query")
                 credit("GestaltX", author: "huami1314", url: "https://github.com/huami1314/GestaltX")
                 credit("WCABTestConfig", author: "huami1314", url: "https://github.com/huami1314/WCABTestConfig")
             }
         }
-        .navigationTitle("鸣谢与许可")
+        .navigationTitle("Credits & Licenses")
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -214,7 +214,7 @@ struct LicenseTextView: View {
     private var paragraphs: [String] {
         guard let url = Bundle.main.url(forResource: resource, withExtension: "txt"),
               let text = try? String(contentsOf: url, encoding: .utf8) else {
-            return ["许可全文未打进包里。完整文本见 https://github.com/huami1314/WCLab 的 LICENSE 文件。"]
+            return [String(localized: "The full license text isn't bundled. See the LICENSE file at https://github.com/huami1314/WCLab.")]
         }
         return text
             .components(separatedBy: "\n\n")

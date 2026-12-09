@@ -56,14 +56,14 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     WCLabHotUpdateStatus *st = [WCLabHotUpdateStatus new];
     st.hasUpdate = NO;
     if (!containerPath.length) {
-        st.log = @"未定位到微信容器";
+        st.log = NSLocalizedString(@"WeChat container not found", nil);
         return st;
     }
 
     NSString *method = nil;
     int64_t handle = WCGrantAccess(containerPath, &method);
     if (handle < 0) {
-        st.log = [NSString stringWithFormat:@"容器授权失败：%@", method ?: @"未知"];
+        st.log = [NSString stringWithFormat:NSLocalizedString(@"Container access failed: %@", nil), method ?: NSLocalizedString(@"unknown", nil)];
         return st;
     }
 
@@ -72,7 +72,7 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     BOOL isDir = NO;
     if (![fm fileExistsAtPath:mossDir isDirectory:&isDir] || !isDir) {
         WCReleaseAccess(handle);
-        st.log = @"当前无热更新文件（Moss/WCUpdate 不存在）";
+        st.log = NSLocalizedString(@"No hot update files (Moss/WCUpdate doesn't exist)", nil);
         return st;
     }
 
@@ -100,14 +100,14 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
         st.zipSize = [attrs fileSize];
         st.modifiedDate = attrs[NSFileModificationDate];
         st.md5Short = WCShortMD5(zipData);
-        st.log = [NSString stringWithFormat:@"检测到热更新 %@（哈希 %@，%.1f KB）",
+        st.log = [NSString stringWithFormat:NSLocalizedString(@"Hot update found: %@ (hash %@, %.1f KB)", nil),
                   st.versionHex ?: zipName, st.md5Short ?: @"-", st.zipSize / 1024.0];
     } else if (st.hasExtractedDir) {
         st.hasUpdate = YES;
         st.versionHex = extractedVer;
-        st.log = [NSString stringWithFormat:@"检测到已解压热更新目录（%@）", extractedVer ?: @"未知版本"];
+        st.log = [NSString stringWithFormat:NSLocalizedString(@"Extracted hot update folder found (%@)", nil), extractedVer ?: NSLocalizedString(@"unknown version", nil)];
     } else {
-        st.log = @"Moss/WCUpdate 目录为空";
+        st.log = NSLocalizedString(@"The Moss/WCUpdate folder is empty", nil);
     }
 
     WCReleaseAccess(handle);
@@ -116,13 +116,13 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
 
 + (BOOL)clearInContainer:(NSString *)containerPath error:(NSString * _Nullable * _Nullable)outError {
     if (!containerPath.length) {
-        if (outError) *outError = @"未定位到微信容器";
+        if (outError) *outError = NSLocalizedString(@"WeChat container not found", nil);
         return NO;
     }
     NSString *method = nil;
     int64_t handle = WCGrantAccess(containerPath, &method);
     if (handle < 0) {
-        if (outError) *outError = [NSString stringWithFormat:@"容器授权失败：%@", method ?: @"未知"];
+        if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Container access failed: %@", nil), method ?: NSLocalizedString(@"unknown", nil)];
         return NO;
     }
 
@@ -132,7 +132,7 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     if ([fm fileExistsAtPath:mossDir]) {
         NSError *err = nil;
         ok = [fm removeItemAtPath:mossDir error:&err];
-        if (!ok && outError) *outError = err.localizedDescription ?: @"删除失败";
+        if (!ok && outError) *outError = err.localizedDescription ?: NSLocalizedString(@"Delete failed", nil);
     }
     WCReleaseAccess(handle);
     return ok;
@@ -141,14 +141,14 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
 + (NSString *)backupFromContainer:(NSString *)containerPath error:(NSString * _Nullable * _Nullable)outError {
     WCLabHotUpdateStatus *st = [self inspectInContainer:containerPath];
     if (!st.zipPath.length) {
-        if (outError) *outError = @"未检测到可备份的热更新 zip 文件";
+        if (outError) *outError = NSLocalizedString(@"No hot update zip file to back up", nil);
         return nil;
     }
 
     NSString *method = nil;
     int64_t handle = WCGrantAccess(containerPath, &method);
     if (handle < 0) {
-        if (outError) *outError = [NSString stringWithFormat:@"容器授权失败：%@", method ?: @"未知"];
+        if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Container access failed: %@", nil), method ?: NSLocalizedString(@"unknown", nil)];
         return nil;
     }
 
@@ -156,7 +156,7 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     WCReleaseAccess(handle);
 
     if (!zipData.length) {
-        if (outError) *outError = @"读取热更新 zip 失败";
+        if (outError) *outError = NSLocalizedString(@"Couldn't read the hot update zip", nil);
         return nil;
     }
 
@@ -165,7 +165,7 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     NSString *backupName = [NSString stringWithFormat:@"%@_%@_updateData.zip", ver, hash];
     NSString *dest = [WCHotUpdateBackupDir() stringByAppendingPathComponent:backupName];
     if (![zipData writeToFile:dest atomically:YES]) {
-        if (outError) *outError = @"写入备份文件失败";
+        if (outError) *outError = NSLocalizedString(@"Couldn't write the backup file", nil);
         return nil;
     }
     return dest;
@@ -176,13 +176,13 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
               versionHex:(NSString *)versionHex
                    error:(NSString * _Nullable * _Nullable)outError {
     if (!srcZipPath.length || !containerPath.length) {
-        if (outError) *outError = @"参数不完整";
+        if (outError) *outError = NSLocalizedString(@"Missing parameters", nil);
         return NO;
     }
 
     NSData *zipData = [NSData dataWithContentsOfFile:srcZipPath];
     if (!zipData.length) {
-        if (outError) *outError = @"读取所选 zip 文件失败";
+        if (outError) *outError = NSLocalizedString(@"Couldn't read the selected zip file", nil);
         return NO;
     }
 
@@ -193,14 +193,14 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
         targetVer = cur.versionHex;
     }
     if (!targetVer.length) {
-        if (outError) *outError = @"无法识别微信版本前缀（文件名需以 0x版本号_ 开头，或先输入目标版本号）";
+        if (outError) *outError = NSLocalizedString(@"Can't tell the WeChat version (the file name must start with 0x<version>_, or enter the target version first)", nil);
         return NO;
     }
 
     NSString *method = nil;
     int64_t handle = WCGrantAccess(containerPath, &method);
     if (handle < 0) {
-        if (outError) *outError = [NSString stringWithFormat:@"容器授权失败：%@", method ?: @"未知"];
+        if (outError) *outError = [NSString stringWithFormat:NSLocalizedString(@"Container access failed: %@", nil), method ?: NSLocalizedString(@"unknown", nil)];
         return NO;
     }
 
@@ -215,7 +215,7 @@ static NSString *_Nullable WCExtractVersionHex(NSString *fileName) {
     [fm removeItemAtPath:destZip error:nil];
 
     BOOL ok = [zipData writeToFile:destZip atomically:YES];
-    if (!ok && outError) *outError = @"写入目标热更新文件失败";
+    if (!ok && outError) *outError = NSLocalizedString(@"Couldn't write the hot update file", nil);
 
     WCReleaseAccess(handle);
     return ok;

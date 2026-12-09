@@ -65,10 +65,10 @@ struct ImagePickerButton<Label: View>: View {
 
     var body: some View {
         Button(action: { asking = true }, label: label)
-            .confirmationDialog("选择图片", isPresented: $asking, titleVisibility: .hidden) {
-                Button("从相册选择") { photos = true }
-                Button("从文件选择") { files = true }
-                Button("取消", role: .cancel) {}
+            .confirmationDialog("Choose Image", isPresented: $asking, titleVisibility: .hidden) {
+                Button("Choose from Photos") { photos = true }
+                Button("Choose from Files") { files = true }
+                Button("Cancel", role: .cancel) {}
             }
             // 两个 sheet 挂在不同的视图上，iOS 16 同一视图挂多个 sheet 只有最后一个生效。
             .background(Color.clear.photoPicker(isPresented: $photos, onPick: onPick))

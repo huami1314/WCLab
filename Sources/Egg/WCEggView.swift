@@ -85,10 +85,10 @@ final class WCEggModel: ObservableObject {
     private let store = WCEggStore()
 
     func load(container: String?) async {
-        guard let container, !container.isEmpty else { items = []; loaded = true; message = "尚未定位微信容器"; return }
+        guard let container, !container.isEmpty else { items = []; loaded = true; message = String(localized: "No WeChat container found yet."); return }
         do {
             let snapshot = try await store.load(container: container)
-            guard let root = EggXML.parse(snapshot.xml) else { throw CustomizationFailure("egg.xml 格式不认识。") }
+            guard let root = EggXML.parse(snapshot.xml) else { throw CustomizationFailure("egg.xml has an unrecognized format.") }
             self.root = root
             let entries = EggConfig.items(in: root)
             nodes = entries.map(\.node)
@@ -114,27 +114,27 @@ final class WCEggModel: ObservableObject {
         }
         EggConfig.apply(item, to: node)
         let newImages = Dictionary(item.drops.compactMap { drop in drop.newImage.map { (drop.fileName, $0) } }) { $1 }
-        return await write(root, newImages: newImages, container: container, lock: lock, done: "已保存")
+        return await write(root, newImages: newImages, container: container, lock: lock, done: String(localized: "Saved. Restart WeChat to apply."))
     }
 
     func delete(at index: Int, container: String, lock: Bool) async -> Bool {
         guard let root, nodes.indices.contains(index) else { return false }
         let node = nodes[index]
         root.children.removeAll { $0 === node }
-        return await write(root, newImages: [:], container: container, lock: lock, done: "已删除")
+        return await write(root, newImages: [:], container: container, lock: lock, done: String(localized: "Deleted. Restart WeChat to apply."))
     }
 
     func restore(container: String) async {
         busy = true; defer { busy = false }
         do {
             try await store.restore(container: container)
-            message = "已还原官方彩蛋，重启微信后生效。"
+            message = String(localized: "Official Easter eggs restored. Restart WeChat to apply.")
         } catch { message = describe(error) }
         await load(container: container)
     }
 
     func renderPhoto(_ data: Data) -> (data: Data, ext: String)? {
-        guard let image = EggImage.render(data) else { message = "这张图片用不了，换一张试试。"; return nil }
+        guard let image = EggImage.render(data) else { message = String(localized: "This image can't be used. Try another one."); return nil }
         return image
     }
 
@@ -144,7 +144,7 @@ final class WCEggModel: ObservableObject {
         var ok = false
         do {
             try await store.save(xml: xml, newImages: newImages, container: container, lock: lock)
-            message = "\(done)，重启微信后生效。"
+            message = done
             ok = true
         } catch { message = describe(error) }
         // 失败时也重新读一遍，丢掉内存里改了一半的节点。
@@ -178,25 +178,25 @@ struct WCEggView: View {
                     NavigationLink {
                         WCEggEditView(model: model, item: .blank(), index: nil, container: container)
                     } label: {
-                        Label("新建彩蛋", systemImage: "plus")
+                        Label("New Easter Egg", systemImage: "plus")
                             .foregroundStyle(.tint)
                     }
                 }
             } footer: {
-                Text("消息里包含关键词就会触发，自己发的和收到的都算。\n只在这台手机上播放，改完重启微信生效。")
+                Text("Triggers when a message contains a keyword, whether you send it or receive it.\nPlays only on this phone. Restart WeChat after editing.")
             }
             .disabled(model.busy || store.isBusy)
 
             if model.hasBackup {
                 Section {
-                    Button("还原官方彩蛋", role: .destructive) { asksRestore = true }
+                    Button("Restore Official Easter Eggs", role: .destructive) { asksRestore = true }
                         .disabled(model.busy || store.isBusy)
                 } footer: {
-                    Text("写回第一次修改前的官方配置，删掉 WCLab 加的图片。")
+                    Text("Writes back the official config from before the first change and deletes the images WCLab added.")
                 }
             }
         }
-        .navigationTitle("聊天彩蛋")
+        .navigationTitle("Chat Easter Eggs")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -204,12 +204,12 @@ struct WCEggView: View {
             }
         }
         .task(id: container) { await model.load(container: container) }
-        .alert("还原官方彩蛋？", isPresented: $asksRestore) {
-            Button("取消", role: .cancel) {}
-            Button("还原", role: .destructive) { Task { if let container { await model.restore(container: container) } } }
+        .alert("Restore Official Easter Eggs?", isPresented: $asksRestore) {
+            Button("Cancel", role: .cancel) {}
+            Button("Restore", role: .destructive) { Task { if let container { await model.restore(container: container) } } }
         }
-        .alert("聊天彩蛋", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
-            Button("好的", role: .cancel) { model.message = nil }
+        .alert("Chat Easter Eggs", isPresented: Binding(get: { model.message != nil }, set: { if !$0 { model.message = nil } })) {
+            Button("OK", role: .cancel) { model.message = nil }
         } message: { Text(model.message ?? "") }
     }
 }
@@ -226,12 +226,12 @@ private struct EggRow: View {
                 HStack(spacing: 6) {
                     Text(item.displayName)
                     if item.isExpired {
-                        Text("已过期").font(.caption).foregroundStyle(.red)
+                        Text("Expired").font(.caption).foregroundStyle(.red)
                     } else if item.isMagic {
-                        Text("满屏动画").font(.caption).foregroundStyle(.secondary)
+                        Text("Full-Screen Animation").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                Text(item.keywords.prefix(4).map(\.text).joined(separator: "、"))
+                Text(item.keywords.prefix(4).map(\.text).joined(separator: AppLanguage.listSeparator))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -300,24 +300,27 @@ struct WCEggEditView: View {
 
     /// 样式对应 +[ImplicitAnimationParameterGenerator presetGeneratorForType:] 的 0–4；旧格式只到 3。
     private var dropFooter: String {
-        let styles = ["1 往下飘", "2 往上飘", "3 落下回弹", "4 向上抛", "5 横穿屏幕"].prefix(draft.maxStyle + 1)
-        return "数量是一次掉几个，最多 60。\n最小、最大是图案边长，单位是点，每个在两者之间随机，官方用 30–40。\n样式：" + styles.joined(separator: "，") + "。"
+        let styles = [
+            String(localized: "1 Float down"), String(localized: "2 Float up"), String(localized: "3 Drop and bounce"),
+            String(localized: "4 Toss up"), String(localized: "5 Fly across"),
+        ].prefix(draft.maxStyle + 1).joined(separator: AppLanguage.listSeparator)
+        return String(localized: "Count is how many drop at once, up to 60.\nMin and Max are the image size in points. Each image gets a random size between them; the official eggs use 30–40.\nStyles: \(styles).")
     }
 
     var body: some View {
         Form {
-            Section("名称") {
-                TextField("比如：生日", text: $draft.name)
+            Section("Name") {
+                TextField("e.g. Birthday", text: $draft.name)
             }
 
             if index == nil {
                 Section {
-                    Picker("效果", selection: Binding(
+                    Picker("Effect", selection: Binding(
                         get: { draft.isMagic },
                         set: { draft.magicEffect = $0 ? "CNY2026" : nil }
                     )) {
-                        Text("掉落图片").tag(false)
-                        Text("满屏动画").tag(true)
+                        Text("Falling Images").tag(false)
+                        Text("Full-Screen Animation").tag(true)
                     }
                     .pickerStyle(.segmented)
                 }
@@ -326,7 +329,7 @@ struct WCEggEditView: View {
             Section {
                 ForEach($draft.keywords) { $keyword in
                     HStack {
-                        TextField("关键词", text: $keyword.text)
+                        TextField("Keyword", text: $keyword.text)
                             .focused($focus, equals: .row(keyword.id))
                             .submitLabel(.next)
                             .onSubmit { focus = .new }
@@ -338,20 +341,20 @@ struct WCEggEditView: View {
                     .autocorrectionDisabled()
                 }
                 .onDelete { draft.keywords.remove(atOffsets: $0) }
-                TextField(draft.keywords.isEmpty ? "输入关键词，回车换下一个" : "下一个关键词", text: $newKeyword)
+                TextField(draft.keywords.isEmpty ? String(localized: "Type a keyword, press Return for the next") : String(localized: "Next keyword"), text: $newKeyword)
                     .focused($focus, equals: .new)
                     .submitLabel(.next)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit(commitKeyword)
             } header: {
-                Text("关键词")
+                Text("Keywords")
             } footer: {
-                Text("消息里包含任意一个就会触发。回车接着输入下一个，左滑删除。")
+                Text("Any one of them in a message triggers the effect. Press Return to add the next; swipe left to delete.")
             }
 
             Section {
-                Toggle("限定日期", isOn: Binding(
+                Toggle("Limit Dates", isOn: Binding(
                     get: { draft.end != nil || draft.begin != nil },
                     set: { on in
                         draft.datesEdited = true
@@ -365,56 +368,56 @@ struct WCEggEditView: View {
                     }
                 ))
                 if draft.begin != nil || draft.end != nil {
-                    DatePicker("开始", selection: dateBinding(\.begin), displayedComponents: .date)
-                    DatePicker("结束", selection: dateBinding(\.end), displayedComponents: .date)
+                    DatePicker("Start", selection: dateBinding(\.begin), displayedComponents: .date)
+                    DatePicker("End", selection: dateBinding(\.end), displayedComponents: .date)
                 }
             } header: {
-                Text("有效期")
+                Text("Valid Dates")
             } footer: {
                 if draft.activityType >= 2 {
-                    Text("这是活动彩蛋，触发后要服务端配合，活动结束后改日期也不一定能用。")
+                    Text("This is a campaign Easter egg that needs the server when triggered. After the campaign ends, changing the dates may not bring it back.")
                 } else if draft.isExpired {
-                    Text("已过期，把结束日期往后改才会再触发。")
+                    Text("Expired. Move the end date later to trigger it again.")
                 }
             }
 
             if draft.isMagic {
                 Section {
-                    TextField("动画 id", text: Binding(get: { draft.magicEffect ?? "" }, set: { draft.magicEffect = $0 }))
+                    TextField("Animation ID", text: Binding(get: { draft.magicEffect ?? "" }, set: { draft.magicEffect = $0 }))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 } header: {
-                    Text("满屏动画")
+                    Text("Full-Screen Animation")
                 } footer: {
-                    Text("比如 CNY2026。素材不在手机上时不会播放。")
+                    Text("For example CNY2026. It won't play if the assets aren't on the phone.")
                 }
             } else {
                 ForEach($draft.drops) { $drop in
                     Section {
                         HStack(spacing: 12) {
                             EggThumbnail(data: drop.newImage ?? model.images[drop.fileName], size: 48)
-                            Text(drop.newImage == nil ? drop.fileName : "新图片")
+                            Text(drop.newImage == nil ? drop.fileName : String(localized: "New Image"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                             Spacer(minLength: 8)
-                            ImagePickerButton(onPick: { usePhoto($0, replacing: drop.id) }) { Text("换图") }
+                            ImagePickerButton(onPick: { usePhoto($0, replacing: drop.id) }) { Text("Change") }
                                 .buttonStyle(.borderless)
                         }
-                        Stepper("数量 \(drop.count)", value: $drop.count, in: 1...EggItem.maxCount)
-                        Stepper("最小 \(drop.minSize)", value: $drop.minSize, in: 10...200, step: 5)
-                        Stepper("最大 \(drop.maxSize)", value: $drop.maxSize, in: max(10, drop.minSize)...240, step: 5)
-                        Picker("样式", selection: $drop.style) {
+                        Stepper("Count \(drop.count)", value: $drop.count, in: 1...EggItem.maxCount)
+                        Stepper("Min \(drop.minSize)", value: $drop.minSize, in: 10...200, step: 5)
+                        Stepper("Max \(drop.maxSize)", value: $drop.maxSize, in: max(10, drop.minSize)...240, step: 5)
+                        Picker("Style", selection: $drop.style) {
                             ForEach(0...draft.maxStyle, id: \.self) { Text(String($0 + 1)).tag($0) }
                         }
                         .pickerStyle(.segmented)
                         if draft.isNewFormat && draft.drops.count > 1 {
-                            Button("移除这张图", role: .destructive) {
+                            Button("Remove This Image", role: .destructive) {
                                 draft.drops.removeAll { $0.id == drop.id }
                             }
                         }
                     } header: {
-                        Text("掉落")
+                        Text("Drop")
                     } footer: {
                         Text(dropFooter)
                     }
@@ -423,26 +426,26 @@ struct WCEggEditView: View {
                 if draft.isNewFormat || draft.drops.isEmpty {
                     Section {
                         ImagePickerButton(onPick: { usePhoto($0, replacing: nil) }) {
-                            Label("添加图片", systemImage: "photo.badge.plus")
+                            Label("Add Image", systemImage: "photo.badge.plus")
                         }
                     } footer: {
-                        Text("用透明背景的方图效果最好，支持 GIF 动图。\n加了几张图时，每次触发随机用其中一张。")
+                        Text("Square images with a transparent background work best. Animated GIFs are supported.\nWith several images, each trigger picks one at random.")
                     }
                 }
             }
 
             if index != nil {
                 Section {
-                    Button("删除这个彩蛋", role: .destructive) { asksDelete = true }
+                    Button("Delete This Easter Egg", role: .destructive) { asksDelete = true }
                 }
             }
         }
-        .navigationTitle(index == nil ? "新建彩蛋" : draft.displayName)
+        .navigationTitle(index == nil ? String(localized: "New Easter Egg") : draft.displayName)
         .navigationBarTitleDisplayMode(.inline)
         .disabled(model.busy)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
-                Button("保存") {
+                Button("Save") {
                     draft.keywords = finalKeywords
                     newKeyword = ""
                     Task {
@@ -454,9 +457,9 @@ struct WCEggEditView: View {
                 .disabled(!canSave || model.busy)
             }
         }
-        .alert("删除这个彩蛋？", isPresented: $asksDelete) {
-            Button("取消", role: .cancel) {}
-            Button("删除", role: .destructive) {
+        .alert("Delete This Easter Egg?", isPresented: $asksDelete) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
                 Task {
                     if let index, let container, await model.delete(at: index, container: container, lock: store.lockAfterWrite) {
                         dismiss()

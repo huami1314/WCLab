@@ -23,9 +23,9 @@ struct KeyExplorerView: View {
         List {
             if store.allEntries.isEmpty {
                 EmptyStatePlaceholder(
-                    "无实验数据",
+                    "No Experiment Data",
                     systemImage: "doc.text.magnifyingglass",
-                    description: Text("请在「实验室」页检测并读取微信本地实验缓存。")
+                    description: Text("Check and read WeChat's local experiment cache on the Lab tab.")
                 )
             } else {
                 Section {
@@ -56,12 +56,12 @@ struct KeyExplorerView: View {
                         }
                         .buttonStyle(.plain)
                         .swipeActions(allowsFullSwipe: false) {
-                            Button("移除") { deletingKey = rec.key }
+                            Button("Remove") { deletingKey = rec.key }
                                 .tint(.red)
                         }
                     }
                 } header: {
-                    Text(onlyLab ? "WCLab 写入 (\(filtered.count))" : "exptappkey (\(filtered.count))")
+                    Text(onlyLab ? String(localized: "Written by WCLab (\(filtered.count))") : "exptappkey (\(filtered.count))")
                 }
 
                 if filtered.isEmpty {
@@ -69,20 +69,20 @@ struct KeyExplorerView: View {
                 }
             }
         }
-        .navigationTitle("键值")
-        .searchable(text: $search, prompt: "搜索 Key 或 Value")
+        .navigationTitle("Keys")
+        .searchable(text: $search, prompt: "Search keys or values")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Menu {
                     Button {
                         onlyLab = false
                     } label: {
-                        Label("全部键值", systemImage: onlyLab ? "" : "checkmark")
+                        Label("All Keys", systemImage: onlyLab ? "" : "checkmark")
                     }
                     Button {
                         onlyLab = true
                     } label: {
-                        Label("仅 WCLab 写入", systemImage: onlyLab ? "checkmark" : "")
+                        Label("Written by WCLab Only", systemImage: onlyLab ? "checkmark" : "")
                     }
                 } label: {
                     Image(systemName: onlyLab ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
@@ -102,19 +102,19 @@ struct KeyExplorerView: View {
             KeyEditorView(draft: draft)
                 .environmentObject(store)
         }
-        .alert("移除该实验键？", isPresented: Binding(
+        .alert("Remove This Experiment Key?", isPresented: Binding(
             get: { deletingKey != nil },
             set: { if !$0 { deletingKey = nil } }
         )) {
-            Button("取消", role: .cancel) { deletingKey = nil }
-            Button("移除", role: .destructive) {
+            Button("Cancel", role: .cancel) { deletingKey = nil }
+            Button("Remove", role: .destructive) {
                 if let key = deletingKey {
                     store.restoreKeys([key])
                 }
                 deletingKey = nil
             }
         } message: {
-            Text("若有首次修改前的原始快照，将优先恢复为原始条目，否则从缓存中删除。")
+            Text("If there's a snapshot from before the first change, the original entry is restored. Otherwise the key is deleted from the cache.")
         }
     }
 }
@@ -143,38 +143,38 @@ struct KeyEditorView: View {
                         .disabled(draft.originalKey != nil)
                 }
                 Section("Value") {
-                    TextField("值", text: $draft.value)
+                    TextField("Value", text: $draft.value)
                         .font(.system(.subheadline, design: .monospaced))
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                 }
                 if let orig = draft.originalKey {
                     Section {
-                        Button("校验结构") {
+                        Button("Verify Structure") {
                             verifyReport = store.verifyKeyReport(orig)
                         }
-                        Button("还原 / 移除", role: .destructive) {
+                        Button("Restore / Remove", role: .destructive) {
                             store.restoreKeys([orig])
                             dismiss()
                         }
                     }
                 }
                 if let verifyReport {
-                    Section("校验结果") {
+                    Section("Verification Result") {
                         Text(verifyReport)
                             .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                     }
                 }
             }
-            .navigationTitle(draft.originalKey == nil ? "新增键值" : "编辑键值")
+            .navigationTitle(draft.originalKey == nil ? String(localized: "New Key") : String(localized: "Edit Key"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("取消") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("写入") {
+                    Button("Write") {
                         store.writeCustomKey(key: draft.key, value: draft.value)
                         dismiss()
                     }

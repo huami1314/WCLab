@@ -21,6 +21,7 @@
 		5340E73EF3C8D82449258968 /* WCSandbox.m in Sources */ = {isa = PBXBuildFile; fileRef = 5C6EA25CCB640F8D989F7E84 /* WCSandbox.m */; };
 		54C01EEB649E7DD032B9CC10 /* WCLabHotUpdate.m in Sources */ = {isa = PBXBuildFile; fileRef = 8CF1D1506C1FBECCC05E07EF /* WCLabHotUpdate.m */; };
 		555E268E1732BA68E5B63C0D /* WCLaunchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23A2F4A65E5720C26AB4CD30 /* WCLaunchView.swift */; };
+		5D0876C86DD3D308A45FD0AB /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = DB7FB7AC2EA90660DFA5A5FA /* InfoPlist.xcstrings */; };
 		5D287386433F904E114D6659 /* WCLaunchStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAE5CEF3469EDB1CD3E2DA57 /* WCLaunchStore.swift */; };
 		633C220C8423742A277F23E4 /* AboutView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40CE9C9BCDC7E6F83EBF78E7 /* AboutView.swift */; };
 		6939005EEE18BF91037321AE /* AppSoundCodec.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0560D0881D0D547197A0B25C /* AppSoundCodec.swift */; };
@@ -34,6 +35,7 @@
 		8E1CCC39BFA30DD9760E3A3F /* AppSoundFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444D0983A8564499369F384C /* AppSoundFiles.swift */; };
 		A632C7BFDC1C884BA3B481FA /* WCLabDynaCfg.m in Sources */ = {isa = PBXBuildFile; fileRef = 9BCA076C15863D108C7B5896 /* WCLabDynaCfg.m */; };
 		A82546229D647D0A9A3343CD /* EggConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3754F4C7FC15B4C352E182BA /* EggConfig.swift */; };
+		AF33C637A8926DB2CFF18C7B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 32883EB5EA54488F968AAB40 /* Localizable.xcstrings */; };
 		B8EBED91E3A0F0617E0A62C7 /* BackupsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 400007B10A26C0D7E6F97E0E /* BackupsView.swift */; };
 		C15ADE276E78C70642D56495 /* WCLabStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2B0EA7360F8E21784C27FA7 /* WCLabStore.swift */; };
 		C626D6BA6AD05E19E9AF3ECB /* Onboarding.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10030CE3028717B694C7572B /* Onboarding.swift */; };
@@ -56,6 +58,7 @@
 		23A2F4A65E5720C26AB4CD30 /* WCLaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCLaunchView.swift; sourceTree = "<group>"; };
 		2A2E84633729867ADBEF5329 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		30965D02A2594E6B474428D8 /* WCLabDynaCfg.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCLabDynaCfg.h; sourceTree = "<group>"; };
+		32883EB5EA54488F968AAB40 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		3754F4C7FC15B4C352E182BA /* EggConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EggConfig.swift; sourceTree = "<group>"; };
 		400007B10A26C0D7E6F97E0E /* BackupsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupsView.swift; sourceTree = "<group>"; };
 		40CE9C9BCDC7E6F83EBF78E7 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
@@ -92,6 +95,7 @@
 		BC41DD39701C5312DC86F3E6 /* WCLabHotUpdate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCLabHotUpdate.h; sourceTree = "<group>"; };
 		C1B5824C4E8E3DCB78975304 /* WCLabExptEngine.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCLabExptEngine.h; sourceTree = "<group>"; };
 		DAE5CEF3469EDB1CD3E2DA57 /* WCLaunchStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCLaunchStore.swift; sourceTree = "<group>"; };
+		DB7FB7AC2EA90660DFA5A5FA /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		E2B0EA7360F8E21784C27FA7 /* WCLabStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCLabStore.swift; sourceTree = "<group>"; };
 		E4918FEC9EB9AADB188615D0 /* LabModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabModels.swift; sourceTree = "<group>"; };
 		E77CA062A97C1DE84B82437F /* WCLabExptEngine.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WCLabExptEngine.m; sourceTree = "<group>"; };
@@ -164,6 +168,8 @@
 		5A7F1CA31549CE0221C55520 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				DB7FB7AC2EA90660DFA5A5FA /* InfoPlist.xcstrings */,
+				32883EB5EA54488F968AAB40 /* Localizable.xcstrings */,
 				9E5297A103BB224294AFE5BD /* WCLab-GPL-3.0.txt */,
 				8F5C336DA00E96E51B38E936 /* WCLabFeatures.json */,
 			);
@@ -269,11 +275,14 @@
 				};
 			};
 			buildConfigurationList = 51B61967FB31C59842B5D4B4 /* Build configuration list for PBXProject "WCLab" */;
-			developmentRegion = "zh-Hans";
+			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
+				en,
+				vi,
 				"zh-Hans",
+				"zh-Hant",
 			);
 			mainGroup = 416D0A49D26BF135A31293C4;
 			minimizedProjectReferenceProxies = 1;
@@ -293,6 +302,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				F957DC8EE1293BFC5621E5FC /* Assets.xcassets in Resources */,
+				5D0876C86DD3D308A45FD0AB /* InfoPlist.xcstrings in Resources */,
+				AF33C637A8926DB2CFF18C7B /* Localizable.xcstrings in Resources */,
 				152D51A169EDEE0988D50141 /* WCLab-GPL-3.0.txt in Resources */,
 				4D5B4A1753C08A21EE470DB9 /* WCLabFeatures.json in Resources */,
 			);
@@ -422,8 +433,8 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDevelopmentRegion = "zh-Hans";
-				INFOPLIST_KEY_CFBundleDisplayName = "微信实验室";
+				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_CFBundleDisplayName = WCLab;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;
@@ -433,11 +444,13 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.wclab;
 				PRODUCT_NAME = WCLab;
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridge.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -513,8 +526,8 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
-				INFOPLIST_KEY_CFBundleDevelopmentRegion = "zh-Hans";
-				INFOPLIST_KEY_CFBundleDisplayName = "微信实验室";
+				INFOPLIST_KEY_CFBundleDevelopmentRegion = en;
+				INFOPLIST_KEY_CFBundleDisplayName = WCLab;
 				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIFileSharingEnabled = YES;
@@ -524,11 +537,13 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
 				MARKETING_VERSION = 1.0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.wclab;
 				PRODUCT_NAME = WCLab;
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_OBJC_BRIDGING_HEADER = Sources/Bridge.h;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;

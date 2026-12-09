@@ -7,6 +7,9 @@ struct LabCategory: Codable, Hashable, Identifiable {
     let id: String
     let title: String
     let symbol: String
+    var i18n: [String: CatalogText]? = nil
+
+    var localizedTitle: String { CatalogText.pick(i18n)?.title ?? title }
 }
 
 struct ExptKeyValue: Codable, Hashable {
@@ -21,6 +24,32 @@ struct LabExperiment: Codable, Hashable, Identifiable {
     let desc: String?
     let category: String?
     let keys: [ExptKeyValue]
+    var i18n: [String: CatalogText]? = nil
+
+    var localizedTitle: String { CatalogText.pick(i18n)?.title ?? title }
+    var localizedDesc: String? { CatalogText.pick(i18n)?.desc ?? desc }
+}
+
+/// 清单里一种语言的文案，按语言代码（en、zh-Hant、vi）放在 i18n 里。
+/// title / desc 本身是简体，旧版 App 和 WCCC 只认这两个字段。
+struct CatalogText: Codable, Hashable {
+    let title: String?
+    let desc: String?
+
+    /// 取界面语言对应的那份：简体用原文，繁体没翻译时也用原文，其它语言回落到英文。
+    static func pick(_ i18n: [String: CatalogText]?) -> CatalogText? {
+        let language = AppLanguage.code
+        guard let i18n, language != "zh-Hans" else { return nil }
+        return i18n[language] ?? (language.hasPrefix("zh") ? nil : i18n["en"])
+    }
+}
+
+enum AppLanguage {
+    /// 界面实际用的语言：en、zh-Hans、zh-Hant、vi 之一。
+    static let code = Bundle.main.preferredLocalizations.first ?? "en"
+
+    /// 拼并列的几项：中文用顿号，其它语言用逗号。
+    static var listSeparator: String { code.hasPrefix("zh") ? "、" : ", " }
 }
 
 /// WCLabFeatures.json：分类 + 功能。App 里打包一份作为默认，启动时用远程的覆盖。
@@ -51,15 +80,15 @@ enum ConfigApplyMode: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .merge: return "覆写"
-        case .replace: return "替换"
+        case .merge: return String(localized: "Merge")
+        case .replace: return String(localized: "Replace")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .merge: return "保留微信原有实验，仅覆盖或新增配置包内的键。"
-        case .replace: return "清空原实验缓存，完全以新配置包重建（写入前自动备份）。"
+        case .merge: return String(localized: "Keeps WeChat's existing experiments and only overwrites or adds the keys in the config.")
+        case .replace: return String(localized: "Clears the experiment cache and rebuilds it from the config. The original is backed up before writing.")
         }
     }
 }
@@ -76,7 +105,7 @@ struct AccountSpace: Identifiable, Hashable {
         if folder.count > 10 {
             self.hashLabel = String(folder.prefix(6)) + "…" + String(folder.suffix(4))
         } else {
-            self.hashLabel = folder.isEmpty ? "默认账号" : folder
+            self.hashLabel = folder.isEmpty ? String(localized: "Default Account") : folder
         }
     }
 }
@@ -198,24 +227,24 @@ struct TopMenuEntry: Identifiable, Hashable {
     var configKey: String { "TopRightMenu\(id)" }
 
     static let all: [TopMenuEntry] = [
-        TopMenuEntry(id: "2", title: "发起群聊", symbol: "bubble.left.and.bubble.right"),
-        TopMenuEntry(id: "1", title: "添加朋友", symbol: "person.badge.plus"),
-        TopMenuEntry(id: "10", title: "扫一扫", symbol: "qrcode.viewfinder"),
-        TopMenuEntry(id: "20", title: "收付款", symbol: "yensign.circle", note: "仅大陆钱包"),
-        TopMenuEntry(id: "4", title: "视频通话", symbol: "video", note: "没开视频入口时是语音通话"),
-        TopMenuEntry(id: "9", title: "我的二维码", symbol: "qrcode"),
-        TopMenuEntry(id: "6", title: "我的收藏", symbol: "star"),
-        TopMenuEntry(id: "11", title: "朋友圈", symbol: "camera.aperture"),
-        TopMenuEntry(id: "5", title: "我的相册", symbol: "photo"),
-        TopMenuEntry(id: "7", title: "支付", symbol: "creditcard"),
-        TopMenuEntry(id: "8", title: "表情商店", symbol: "face.smiling"),
-        TopMenuEntry(id: "25", title: "写笔记", symbol: "square.and.pencil", note: "笔记入口实验开着时会多出一个"),
-        TopMenuEntry(id: "17", title: "群发助手", symbol: "paperplane"),
-        TopMenuEntry(id: "19", title: "面对面建群", symbol: "person.3"),
-        TopMenuEntry(id: "18", title: "雷达加朋友", symbol: "dot.radiowaves.left.and.right"),
-        TopMenuEntry(id: "13", title: "摇一摇", symbol: "iphone.radiowaves.left.and.right"),
-        TopMenuEntry(id: "14", title: "附近的人", symbol: "location"),
-        TopMenuEntry(id: "12", title: "游戏", symbol: "gamecontroller"),
+        TopMenuEntry(id: "2", title: String(localized: "New Chat"), symbol: "bubble.left.and.bubble.right"),
+        TopMenuEntry(id: "1", title: String(localized: "Add Contacts"), symbol: "person.badge.plus"),
+        TopMenuEntry(id: "10", title: String(localized: "Scan"), symbol: "qrcode.viewfinder"),
+        TopMenuEntry(id: "20", title: String(localized: "Money"), symbol: "yensign.circle", note: String(localized: "Mainland China wallets only")),
+        TopMenuEntry(id: "4", title: String(localized: "Video Call"), symbol: "video", note: String(localized: "A voice call when the video entry is off")),
+        TopMenuEntry(id: "9", title: String(localized: "My QR Code"), symbol: "qrcode"),
+        TopMenuEntry(id: "6", title: String(localized: "Favorites"), symbol: "star"),
+        TopMenuEntry(id: "11", title: String(localized: "Moments"), symbol: "camera.aperture"),
+        TopMenuEntry(id: "5", title: String(localized: "My Posts"), symbol: "photo"),
+        TopMenuEntry(id: "7", title: String(localized: "Pay"), symbol: "creditcard"),
+        TopMenuEntry(id: "8", title: String(localized: "Sticker Gallery"), symbol: "face.smiling"),
+        TopMenuEntry(id: "25", title: String(localized: "Write a Note"), symbol: "square.and.pencil", note: String(localized: "Shows up twice when the note entry experiment is on")),
+        TopMenuEntry(id: "17", title: String(localized: "Broadcast Messages"), symbol: "paperplane"),
+        TopMenuEntry(id: "19", title: String(localized: "Join Private Group"), symbol: "person.3"),
+        TopMenuEntry(id: "18", title: String(localized: "Friend Radar"), symbol: "dot.radiowaves.left.and.right"),
+        TopMenuEntry(id: "13", title: String(localized: "Shake"), symbol: "iphone.radiowaves.left.and.right"),
+        TopMenuEntry(id: "14", title: String(localized: "People Nearby"), symbol: "location"),
+        TopMenuEntry(id: "12", title: String(localized: "Games"), symbol: "gamecontroller"),
     ]
 
     static func entry(_ id: String) -> TopMenuEntry? { all.first { $0.id == id } }

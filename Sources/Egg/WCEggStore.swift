@@ -37,7 +37,7 @@ actor WCEggStore {
 
     private func withAccess<T>(_ dir: String, _ body: () throws -> T) throws -> T {
         let handle = WCGrantAccess(dir, nil)
-        guard handle >= 0 else { throw CustomizationFailure("没能访问彩蛋目录，请先在首页重新读取。") }
+        guard handle >= 0 else { throw CustomizationFailure("Couldn't access the Easter egg folder. Read again on the Lab tab first.") }
         defer { WCReleaseAccess(handle) }
         return try body()
     }
@@ -53,7 +53,7 @@ actor WCEggStore {
     private func write(_ data: Data, to path: String) throws {
         var diag: NSString?
         guard WCExptStore.write(data, toPath: path, diagnostic: &diag) else {
-            throw CustomizationFailure("写入 \((path as NSString).lastPathComponent) 失败：\((diag as String?) ?? "未知")")
+            throw CustomizationFailure("Couldn't write \((path as NSString).lastPathComponent): \((diag as String?) ?? String(localized: "unknown"))")
         }
     }
 
@@ -73,7 +73,7 @@ actor WCEggStore {
         let dir = Self.eggDirectory(container: container)
         let names = try fileNames(in: dir)
         guard names.contains(Self.xmlName), let xml = read((dir as NSString).appendingPathComponent(Self.xmlName)) else {
-            throw CustomizationFailure("还没有彩蛋配置。打开微信进几个聊天，等它下载表情资源后再读取。")
+            throw CustomizationFailure("There's no Easter egg config yet. Open a few chats in WeChat, wait for it to download sticker resources, then read again.")
         }
         var images: [String: Data] = [:]
         for name in names where [".png", ".gif"].contains(where: name.lowercased().hasSuffix) {
@@ -92,7 +92,7 @@ actor WCEggStore {
         let dir = Self.eggDirectory(container: container)
         let names = try fileNames(in: dir)
         let xmlPath = (dir as NSString).appendingPathComponent(Self.xmlName)
-        guard names.contains(Self.xmlName) else { throw CustomizationFailure("没有找到彩蛋配置。") }
+        guard names.contains(Self.xmlName) else { throw CustomizationFailure("Easter egg config not found.") }
         try backupIfNeeded(container: container, names: names, xmlPath: xmlPath)
 
         for (name, data) in newImages {
@@ -108,7 +108,7 @@ actor WCEggStore {
         let saved = backup.appendingPathComponent(Self.xmlName)
         guard !FileManager.default.fileExists(atPath: saved.path) else { return }
         guard let original = read(xmlPath), EggXML.parse(original) != nil else {
-            throw CustomizationFailure("读不了原来的 egg.xml，没有改动。")
+            throw CustomizationFailure("Couldn't read the original egg.xml. Nothing was changed.")
         }
         try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
         try original.write(to: saved, options: .atomic)
@@ -121,7 +121,7 @@ actor WCEggStore {
         let dir = Self.eggDirectory(container: container)
         let backup = Self.backupDirectory(container: container)
         guard let original = try? Data(contentsOf: backup.appendingPathComponent(Self.xmlName)) else {
-            throw CustomizationFailure("没有找到备份，彩蛋配置可能没被改过。")
+            throw CustomizationFailure("No backup found. The Easter egg config may not have been changed.")
         }
         let kept = (try? JSONDecoder().decode([String].self, from: Data(contentsOf: backup.appendingPathComponent("files.json")))) ?? []
         let xmlPath = (dir as NSString).appendingPathComponent(Self.xmlName)

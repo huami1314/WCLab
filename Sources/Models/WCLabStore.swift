@@ -10,8 +10,8 @@ final class WCLabStore: ObservableObject {
 
     // MARK: - 环境与沙盒状态
     @Published var sandboxReady: Bool = false
-    @Published var sandboxStatusText: String = "未加载"
-    @Published var appGroupName: String = "未解析"
+    @Published var sandboxStatusText: String = String(localized: "Not Loaded")
+    @Published var appGroupName: String = String(localized: "Not Resolved")
     @Published var containerPath: String?
     @Published var accounts: [AccountSpace] = []
     @Published var selectedAccountPath: String?
@@ -31,7 +31,7 @@ final class WCLabStore: ObservableObject {
     @Published var disabledFeatureIDs: Set<String> = []
     @Published var remoteURL: String = WCLabStore.defaultRemoteURL
     @Published var applyMode: ConfigApplyMode = .merge
-    @Published var appliedSource: String = "官方"
+    @Published var appliedSource: String = "official"
     @Published var stagedPack: StagedConfigPack?
 
     // MARK: - 热更新 & 备份 & 日志 & 弹窗
@@ -63,7 +63,7 @@ final class WCLabStore: ObservableObject {
         loadPreferences()
         refreshBackups()
         for name in ["WCLab.worse_query.log", "WCLab.sandbox.log"] {
-            let tag = name.hasSuffix("sandbox.log") ? "沙盒" : "worse_query"
+            let tag = name.hasSuffix("sandbox.log") ? String(localized: "Sandbox") : "worse_query"
             let observer = NotificationCenter.default.addObserver(
                 forName: Notification.Name(name),
                 object: nil,
@@ -73,6 +73,16 @@ final class WCLabStore: ObservableObject {
                 Task { @MainActor in self?.appendLog("[\(tag)] \(text)") }
             }
             logObservers.append(observer)
+        }
+    }
+
+    /// 配置来源存的是固定标记（本地文件存文件名），显示时再翻译；也认旧版存的中文。
+    var appliedSourceText: String {
+        switch appliedSource {
+        case "official", "官方": return String(localized: "Official")
+        case "remote", "远程", "远程配置": return String(localized: "Remote Config")
+        case "backup", "备份还原": return String(localized: "Backup Restore")
+        default: return appliedSource
         }
     }
 
@@ -93,8 +103,8 @@ final class WCLabStore: ObservableObject {
            let account = accounts.first(where: { $0.path == path }) {
             return account.hashLabel
         }
-        guard !accounts.isEmpty else { return "未定位" }
-        return "All（\(accounts.count) 个账号）"
+        guard !accounts.isEmpty else { return String(localized: "Not Found") }
+        return String(localized: "All (\(accounts.count) accounts)")
     }
 
     /// 日志里带上版本号，方便确认装的到底是哪一版。
@@ -107,21 +117,21 @@ final class WCLabStore: ObservableObject {
     #if targetEnvironment(simulator)
     func loadSimulatorPreviewData() {
         sandboxReady = true
-        sandboxStatusText = "已连接"
+        sandboxStatusText = String(localized: "Connected")
         appGroupName = "group.com.huami.wclab"
         containerPath = "/private/var/mobile/Containers/Data/Application/8B91C2A4-3E12-4F55-9A10-1234567890AB"
         wechatApps = [
             WeChatAppInfo(containerPath: "/private/var/mobile/Containers/Data/Application/8B91C2A4-3E12-4F55-9A10-1234567890AB",
-                          bundleID: "com.tencent.xin", displayName: "微信"),
+                          bundleID: "com.tencent.xin", displayName: "WeChat"),
             WeChatAppInfo(containerPath: "/private/var/mobile/Containers/Data/Application/C3F0A1B2-77DE-4C88-9E30-ABCDEF123456",
-                          bundleID: "com.tencent.xin.duplicate", displayName: "微信分身")
+                          bundleID: "com.tencent.xin.duplicate", displayName: "WeChat Clone")
         ]
         selectedContainerPath = wechatApps.first?.containerPath
         let acc = AccountSpace(path: "/private/var/mobile/Containers/Data/Application/8B91C2A4/Library/Caches/9f86d081884c7d659a2feaa0c55ad015/mmexpt")
         let acc2 = AccountSpace(path: "/private/var/mobile/Containers/Data/Application/8B91C2A4/Library/Caches/3c59dc048e8850243be8079a5c74d079/mmexpt")
         accounts = [acc, acc2]
         selectedAccountPath = nil
-        appliedSource = "远程"
+        appliedSource = "remote"
         remoteTimestamp = "2026-10-30 14:20"
 
         let demoEntries: [ExptKeyRecord] = [
@@ -153,9 +163,9 @@ final class WCLabStore: ObservableObject {
             BackupItem(name: "20261206-154208", path: "/tmp/b2", sizeText: "326.1 KB", fileCount: 2, sourceDirectory: acc2.path)
         ]
         activityLogs = [
-            "[16:20:15] 写入 clicfg_ios26_redesign_enabled = 1 并校验通过",
-            "[16:18:02] 读取成功：3599 个键值（key 112.1 KB / item 216.2 KB）",
-            "[16:18:01] 环境检测完成：已连接，发现 1 个账号目录"
+            "[16:20:15] " + String(localized: "Wrote clicfg_ios26_redesign_enabled = 1 and verified it"),
+            "[16:18:02] " + String(localized: "Read OK: 3599 keys (key 112.1 KB / item 216.2 KB)"),
+            "[16:18:01] " + String(localized: "Environment check done: connected, 1 account directory found")
         ]
     }
     #endif
@@ -253,7 +263,7 @@ final class WCLabStore: ObservableObject {
 
     func bootstrapEnvironment(showError: Bool = false) {
         runTask(showsActivity: true) {
-            let group = WCResolvedAppGroup() ?? "无可用 App Group"
+            let group = WCResolvedAppGroup() ?? String(localized: "No App Group Available")
 
             let apps = WCWeChatApps().map {
                 WeChatAppInfo(containerPath: $0.containerPath,
@@ -300,7 +310,7 @@ final class WCLabStore: ObservableObject {
                 self.wechatApps = apps
                 self.selectedContainerPath = chosen?.containerPath ?? container
                 self.sandboxReady = canGrant
-                self.sandboxStatusText = canGrant ? "已连接" : "不可用"
+                self.sandboxStatusText = canGrant ? String(localized: "Connected") : String(localized: "Unavailable")
                 self.containerPath = container
                 self.accounts = dirs.map(AccountSpace.init(path:))
                 let savedAccount = self.defaults.string(forKey: self.kAccountPath)
@@ -312,15 +322,17 @@ final class WCLabStore: ObservableObject {
                 }
                 if let hs = hotStatus { self.applyHotUpdate(hs) }
                 self.refreshCacheLockState()
-                self.appendLog("环境检测 v\(self.appVersion)：\(self.sandboxStatusText)，微信容器\(container == nil ? "未定位" : "已定位")，找到 \(self.accounts.count) 个账号目录")
+                let containerState = container == nil ? String(localized: "not found") : String(localized: "found")
+                self.appendLog(String(localized: "Environment check v\(self.appVersion): \(self.sandboxStatusText), WeChat container \(containerState), account directories: \(self.accounts.count)"))
                 for app in apps {
-                    self.appendLog("微信：\(app.bundleID.isEmpty ? "Bundle ID 未知" : app.bundleID) → \(app.uuid)")
+                    let bundleID = app.bundleID.isEmpty ? String(localized: "unknown Bundle ID") : app.bundleID
+                    self.appendLog(String(localized: "WeChat: \(bundleID) → \(app.uuid)"))
                 }
                 if !canGrant {
-                    self.appendLog("容器授权失败：\(grantMethod as String? ?? "未知原因")")
+                    self.appendLog(String(localized: "Container access failed: \(grantMethod as String? ?? String(localized: "unknown reason"))"))
                 }
                 if showError && !canGrant {
-                    self.message = "沙盒访问不可用（\(grantMethod as String? ?? "系统不支持或缺少 App Group")）。"
+                    self.message = String(localized: "Sandbox access is unavailable (\(grantMethod as String? ?? String(localized: "not supported by the system or no App Group"))).")
                 }
             }
 
@@ -360,8 +372,8 @@ final class WCLabStore: ObservableObject {
         // 「全部账号」时每个账号都要解锁，不然只有第一个能恢复同步。
         let ok = dirs.map { WCSetCacheFilesLocked($0, false) }.allSatisfy { $0 }
         if ok { cacheLocked = false }
-        appendLog(ok ? "已解锁缓存文件，微信可以正常写回实验表" : "解锁失败")
-        if !ok { message = "解锁失败，请重试。" }
+        appendLog(ok ? String(localized: "Cache files unlocked. WeChat can write its experiment table back again.") : String(localized: "Unlock failed"))
+        if !ok { message = String(localized: "Unlock failed. Try again.") }
     }
 
     func refreshAppGroupCandidates() {
@@ -375,7 +387,7 @@ final class WCLabStore: ObservableObject {
     /// group 传 nil 表示清除手动指定，回到自动选择。
     func applyAppGroup(_ group: String?) {
         WCSetAppGroupOverride(group)
-        appendLog(group.map { "已手动指定 App Group：\($0)" } ?? "已清除手动指定，回到自动选择")
+        appendLog(group.map { String(localized: "App Group set manually: \($0)") } ?? String(localized: "Manual App Group cleared. Using automatic selection."))
         bootstrapEnvironment(showError: true)
     }
 
@@ -405,12 +417,12 @@ final class WCLabStore: ObservableObject {
                         WCSetPreferredContainer(container)
                         self.defaults.set(container, forKey: self.kContainerPath)
                         if !self.wechatApps.contains(where: { $0.containerPath == container }) {
-                            self.wechatApps.append(WeChatAppInfo(containerPath: container, bundleID: "", displayName: "微信"))
+                            self.wechatApps.append(WeChatAppInfo(containerPath: container, bundleID: "", displayName: "WeChat"))
                         }
                     }
-                    self.appendLog("手动添加实验目录：\(path)")
+                    self.appendLog(String(localized: "Added experiment directory manually: \(path)"))
                 } else {
-                    self.message = "目录打不开（\(method as String? ?? "未知原因")）。"
+                    self.message = String(localized: "Can't open the directory (\(method as String? ?? String(localized: "unknown reason"))).")
                 }
             }
             if ok {
@@ -452,7 +464,7 @@ final class WCLabStore: ObservableObject {
                 self.applyHotUpdate(status)
                 self.refreshCacheLockState()
                 let uuid = (path as NSString).lastPathComponent
-                self.appendLog("切换微信容器：\(uuid)，找到 \(dirs.count) 个账号目录")
+                self.appendLog(String(localized: "Switched WeChat container: \(uuid), account directories: \(dirs.count)"))
             }
             if let dir = await MainActor.run(body: { self.displayDirectory }) {
                 await self.reloadActiveSnapshotAsync(dir: dir)
@@ -486,7 +498,7 @@ final class WCLabStore: ObservableObject {
                 self.keyValues = snap.keyValues
                 self.appendLog(snap.log)
             } else {
-                self.appendLog("读取失败：\(snap.log)")
+                self.appendLog(String(localized: "Read failed: \(snap.log)"))
                 self.message = snap.log
             }
             if refreshBackupList { self.refreshBackups() }
@@ -516,7 +528,7 @@ final class WCLabStore: ObservableObject {
         let cfg = WCLabDynaCfg.load(forExptDirectory: dirs[0])
         await MainActor.run {
             self.dynaCfg = cfg
-            self.appendLog("\(log)：成功 \(succeeded)/\(dirs.count) 个账号")
+            self.appendLog(String(localized: "\(log): \(succeeded)/\(dirs.count) accounts succeeded"))
             if let failure { self.message = failure }
         }
     }
@@ -540,7 +552,7 @@ final class WCLabStore: ObservableObject {
             var succeeded = 0
             var failure: String?
             for dir in dirs {
-                guard let cfg = WCLabDynaCfg.load(forExptDirectory: dir) else { failure = failure ?? "找不到账号目录"; continue }
+                guard let cfg = WCLabDynaCfg.load(forExptDirectory: dir) else { failure = failure ?? String(localized: "Account directory not found"); continue }
                 let recordKey = self.topMenuOriginalKey(dir)
                 if UserDefaults.standard.dictionary(forKey: recordKey) == nil {
                     UserDefaults.standard.set([
@@ -565,8 +577,8 @@ final class WCLabStore: ObservableObject {
                     failure = error as String?
                 }
             }
-            let names = order.compactMap { TopMenuEntry.entry($0)?.title }.joined(separator: "、")
-            await self.finishDynaCfgWrite(dirs, succeeded: succeeded, failure: failure, log: "加号菜单改为 \(names)")
+            let names = order.compactMap { TopMenuEntry.entry($0)?.title }.joined(separator: AppLanguage.listSeparator)
+            await self.finishDynaCfgWrite(dirs, succeeded: succeeded, failure: failure, log: String(localized: "+ menu set to \(names)"))
         }
     }
 
@@ -597,7 +609,7 @@ final class WCLabStore: ObservableObject {
                     failure = error as String?
                 }
             }
-            await self.finishDynaCfgWrite(dirs, succeeded: succeeded, failure: failure, log: "还原加号菜单")
+            await self.finishDynaCfgWrite(dirs, succeeded: succeeded, failure: failure, log: String(localized: "Restored the + menu"))
         }
     }
 
@@ -619,7 +631,7 @@ final class WCLabStore: ObservableObject {
     func setExperiment(_ exp: LabExperiment, enabled: Bool) {
         let dirs = targetDirectories
         guard !dirs.isEmpty else {
-            message = "请先检测环境并定位微信账号。"
+            message = String(localized: "Check the environment and find a WeChat account first.")
             return
         }
         // 有任务在跑时不改开关，否则界面先变了却什么也没写。
@@ -649,11 +661,14 @@ final class WCLabStore: ObservableObject {
             await self.finishWrite(dirs: dirs)
             await MainActor.run {
                 let keyText = exp.keys.map(\.key).joined(separator: ", ")
-                self.appendLog("\(enabled ? "开启" : "关闭") \(exp.title)（\(keyText)）：成功 \(outcome.succeeded)/\(dirs.count) 个账号")
+                let title = exp.localizedTitle
+                self.appendLog(enabled
+                    ? String(localized: "Turned on \(title) (\(keyText)): \(outcome.succeeded)/\(dirs.count) accounts succeeded")
+                    : String(localized: "Turned off \(title) (\(keyText)): \(outcome.succeeded)/\(dirs.count) accounts succeeded"))
                 if let failure = outcome.firstFailure {
                     self.message = failure
                 } else if enabled && wechatRunning {
-                    self.appendLog("注意：写入时微信仍在运行，它会在启动/同步时把内存里的实验表写回磁盘，很可能覆盖这次修改。")
+                    self.appendLog(String(localized: "Note: WeChat was running during the write. It writes its in-memory experiment table back to disk when it starts or syncs, which will likely overwrite this change."))
                 }
             }
         }
@@ -724,12 +739,12 @@ final class WCLabStore: ObservableObject {
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         let v = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !k.isEmpty, !v.isEmpty else {
-            message = "Key 和 Value 不能为空。"
+            message = String(localized: "Key and Value can't be empty.")
             return
         }
         let dirs = targetDirectories
         guard !dirs.isEmpty else {
-            message = "尚未定位微信账号目录。"
+            message = String(localized: "No WeChat account directory found yet.")
             return
         }
         let shouldLock = lockAfterWrite
@@ -741,13 +756,13 @@ final class WCLabStore: ObservableObject {
             }
             await self.finishWrite(dirs: dirs)
             await MainActor.run {
-                self.appendLog("写入 \(k) = \(v)：成功 \(outcome.succeeded)/\(dirs.count) 个账号")
+                self.appendLog(String(localized: "Wrote \(k) = \(v): \(outcome.succeeded)/\(dirs.count) accounts succeeded"))
                 if let failure = outcome.firstFailure {
                     self.message = failure
                 } else {
-                    self.message = "已写入 \(k) = \(v)（\(outcome.succeeded) 个账号）。请确认微信已彻底退出，再冷启动。"
+                    self.message = String(localized: "Wrote \(k) = \(v) (\(outcome.succeeded) accounts). Make sure WeChat is fully closed, then start it again.")
                     if wechatRunning {
-                        self.appendLog("注意：写入时微信仍在运行，很可能被它自己的实验表覆盖。")
+                        self.appendLog(String(localized: "Note: WeChat was running during the write and will likely overwrite it with its own experiment table."))
                     }
                 }
             }
@@ -761,7 +776,7 @@ final class WCLabStore: ObservableObject {
         let dirs = targetDirectories
         guard !dirs.isEmpty, !keys.isEmpty else { return }
         if onlyModified, !dirs.contains(where: { dir in keys.contains { loadOriginalSnapshot(dir: dir, key: $0) != nil } }) {
-            message = "这个功能没有 WCLab 的修改记录，无需还原。"
+            message = String(localized: "WCLab hasn't changed this feature, so there's nothing to restore.")
             return
         }
         runTask {
@@ -776,14 +791,14 @@ final class WCLabStore: ObservableObject {
             }
             await self.finishWrite(dirs: dirs)
             await MainActor.run {
-                self.appendLog("还原 \(keys.joined(separator: ", "))：成功 \(outcome.succeeded)/\(dirs.count) 个账号")
+                self.appendLog(String(localized: "Restored \(keys.joined(separator: ", ")): \(outcome.succeeded)/\(dirs.count) accounts succeeded"))
                 if let failure = outcome.firstFailure { self.message = failure }
             }
         }
     }
 
     func verifyKeyReport(_ key: String) -> String {
-        guard let dir = displayDirectory else { return "尚未定位微信账号目录" }
+        guard let dir = displayDirectory else { return String(localized: "No WeChat account directory found yet.") }
         return WCLabExptEngine.verifyKey(key, inDirectory: dir)
     }
 
@@ -824,7 +839,7 @@ final class WCLabStore: ObservableObject {
     /// 远程只写清单里列出的键。
     func syncCatalog(stageForWrite: Bool = false) {
         guard let url = URL(string: remoteURL) else {
-            if stageForWrite { message = "远程地址无效。" }
+            if stageForWrite { message = String(localized: "The remote URL is invalid.") }
             return
         }
         if stageForWrite {
@@ -840,8 +855,8 @@ final class WCLabStore: ObservableObject {
             }
             guard case .success(let (fetched, sourceFile)) = result else {
                 if case .failure(let reason) = result {
-                    appendLog("远程同步失败：\(reason.text)")
-                    if stageForWrite { message = "远程同步失败：\(reason.text)。" }
+                    appendLog(String(localized: "Remote sync failed: \(reason.text)"))
+                    if stageForWrite { message = String(localized: "Remote sync failed: \(reason.text)") }
                 }
                 return
             }
@@ -858,7 +873,7 @@ final class WCLabStore: ObservableObject {
                 defaults.set(remoteTimestamp, forKey: kRemoteTimestamp)
             }
             let keyCount = Set(experiments.flatMap { $0.keys.map(\.key) }).count
-            appendLog("远程同步完成（\(sourceFile)）：\(experiments.count) 个功能，\(keyCount) 个键")
+            appendLog(String(localized: "Remote sync done (\(sourceFile)): \(experiments.count) features, \(keyCount) keys"))
             guard stageForWrite else { return }
 
             var entries: [String: String] = [:]
@@ -866,13 +881,13 @@ final class WCLabStore: ObservableObject {
                 for kv in exp.keys { entries[kv.key] = kv.value }
             }
             stagedPack = StagedConfigPack(
-                sourceName: "远程配置",
+                sourceName: String(localized: "Remote Config"),
                 entries: entries,
                 featureCount: experiments.count,
                 timestampText: remoteTimestamp,
                 isRemote: true
             )
-            message = "已同步 \(experiments.count) 个功能，共 \(entries.count) 个键，确认后可写入微信。"
+            message = String(localized: "Synced \(experiments.count) features with \(entries.count) keys. Confirm to write them to WeChat.")
         }
     }
 
@@ -890,7 +905,7 @@ final class WCLabStore: ObservableObject {
                 return .failure(SyncError(text: "\(url.lastPathComponent) HTTP \(http.statusCode)"))
             }
             guard let parsed = CuratedCatalog.decode(data) else {
-                return .failure(SyncError(text: "\(url.lastPathComponent) 格式无法识别"))
+                return .failure(SyncError(text: String(localized: "\(url.lastPathComponent): unrecognized format")))
             }
             return .success((parsed, url.lastPathComponent))
         } catch {
@@ -908,11 +923,11 @@ final class WCLabStore: ObservableObject {
             try? FileManager.default.removeItem(at: url)
         }
         guard let raw else {
-            message = "读取文件失败。"
+            message = String(localized: "Couldn't read the file.")
             return
         }
         guard let parsed = Self.decodeConfigDictionary(from: raw), !parsed.isEmpty else {
-            message = "无法识别的配置格式（支持 WCCC 加密、Base64 与明文 JSON）。"
+            message = String(localized: "Unrecognized config format. WCCC encrypted, Base64 and plain JSON are supported.")
             return
         }
 
@@ -923,22 +938,22 @@ final class WCLabStore: ObservableObject {
             timestampText: nil,
             isRemote: false
         )
-        appendLog("已载入本地配置 \(name)（\(parsed.count) 项）")
-        message = "已载入 \(parsed.count) 项配置，请在页面中点击「写入微信」。"
+        appendLog(String(localized: "Loaded local config \(name) (\(parsed.count) entries)"))
+        message = String(localized: "Loaded \(parsed.count) entries. Tap “Write to WeChat Cache” to apply them.")
     }
 
     func applyStagedPack() {
         guard let pack = stagedPack else { return }
         let dirs = targetDirectories
         guard !dirs.isEmpty else {
-            message = "请先检测环境并定位微信账号。"
+            message = String(localized: "Check the environment and find a WeChat account first.")
             return
         }
 
         let filtered = filteredEntries(of: pack)
         let skipped = pack.entries.count - filtered.count
         guard !filtered.isEmpty else {
-            message = "所有配置项均已排除，没有可写入的键。"
+            message = String(localized: "All entries are excluded. There's nothing to write.")
             return
         }
 
@@ -966,33 +981,35 @@ final class WCLabStore: ObservableObject {
                     self.message = failed
                     return
                 }
-                self.appliedSource = pack.sourceName
-                self.defaults.set(pack.sourceName, forKey: self.kAppliedSource)
+                self.appliedSource = pack.isRemote ? "remote" : pack.sourceName
+                self.defaults.set(self.appliedSource, forKey: self.kAppliedSource)
                 self.stagedPack = nil
-                let skipText = skipped > 0 ? "，排除 \(skipped) 项" : ""
-                self.appendLog("批量写入 \(dirs.count) 个账号：新增 \(added) 项，更新 \(updated) 项\(skipText)")
-                self.message = "写入完成（\(dirs.count) 个账号）：新增 \(added) 项，更新 \(updated) 项\(skipText)。重启微信生效。"
+                let summary = skipped > 0
+                    ? String(localized: "\(added) added, \(updated) updated, \(skipped) excluded")
+                    : String(localized: "\(added) added, \(updated) updated")
+                self.appendLog(String(localized: "Batch write to \(dirs.count) accounts: \(summary)"))
+                self.message = String(localized: "Write complete (\(dirs.count) accounts): \(summary). Restart WeChat to apply.")
             }
         }
     }
 
     func exportCurrentConfig(encrypted: Bool) -> URL? {
         guard !keyValues.isEmpty else {
-            message = "当前没有可导出的实验配置。"
+            message = String(localized: "There's no experiment config to export.")
             return nil
         }
         guard let jsonData = try? JSONSerialization.data(
             withJSONObject: keyValues,
             options: [.prettyPrinted, .sortedKeys]
         ) else {
-            message = "JSON 序列化失败。"
+            message = String(localized: "JSON serialization failed.")
             return nil
         }
 
         let outData: Data
         if encrypted {
             guard let enc = WCLabCrypto.encrypt(jsonData) else {
-                message = "AES 加密失败。"
+                message = String(localized: "AES encryption failed.")
                 return nil
             }
             outData = enc
@@ -1009,10 +1026,10 @@ final class WCLabStore: ObservableObject {
         let destURL = exportDir.appendingPathComponent(fileName)
         do {
             try outData.write(to: destURL, options: .atomic)
-            appendLog("导出配置：\(fileName)（\(keyValues.count) 项）")
+            appendLog(String(localized: "Exported config: \(fileName) (\(keyValues.count) entries)"))
             return destURL
         } catch {
-            message = "导出失败：\(error.localizedDescription)"
+            message = String(localized: "Export failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -1049,7 +1066,7 @@ final class WCLabStore: ObservableObject {
             let hs = WCLabHotUpdate.inspect(inContainer: c)
             await MainActor.run {
                 self.applyHotUpdate(hs)
-                self.appendLog("热更新检测：\(hs.log)")
+                self.appendLog(String(localized: "Hot update check: \(hs.log)"))
             }
         }
     }
@@ -1062,28 +1079,28 @@ final class WCLabStore: ObservableObject {
             let hs = WCLabHotUpdate.inspect(inContainer: c)
             await MainActor.run {
                 self.applyHotUpdate(hs)
-                self.message = ok ? "已清空热更新目录，重启微信生效。" : (err as String? ?? "清空失败")
+                self.message = ok ? String(localized: "Hot update folder cleared. Restart WeChat to apply.") : (err as String? ?? String(localized: "Clear failed"))
             }
         }
     }
 
     func backupHotUpdate() -> URL? {
         guard let c = containerPath else {
-            message = "尚未定位微信容器。"
+            message = String(localized: "No WeChat container found yet.")
             return nil
         }
         var err: NSString?
         guard let path = WCLabHotUpdate.backup(fromContainer: c, error: &err) else {
-            message = err as String? ?? "备份失败。"
+            message = err as String? ?? String(localized: "Backup failed.")
             return nil
         }
-        appendLog("热更新已备份：\(path)")
+        appendLog(String(localized: "Hot update backed up: \(path)"))
         return URL(fileURLWithPath: path)
     }
 
     func restoreHotUpdate(from url: URL, customVersionHex: String? = nil) {
         guard let c = containerPath else {
-            message = "尚未定位微信容器。"
+            message = String(localized: "No WeChat container found yet.")
             return
         }
         let accessed = url.startAccessingSecurityScopedResource()
@@ -1095,7 +1112,7 @@ final class WCLabStore: ObservableObject {
             let hs = WCLabHotUpdate.inspect(inContainer: c)
             await MainActor.run {
                 self.applyHotUpdate(hs)
-                self.message = ok ? "已恢复热更新配置，重启微信生效。" : (err as String? ?? "恢复失败")
+                self.message = ok ? String(localized: "Hot update restored. Restart WeChat to apply.") : (err as String? ?? String(localized: "Restore failed."))
             }
         }
     }
@@ -1129,7 +1146,7 @@ final class WCLabStore: ObservableObject {
     func createManualBackup() {
         let dirs = targetDirectories
         guard !dirs.isEmpty else {
-            message = "请先定位微信账号目录。"
+            message = String(localized: "Find a WeChat account directory first.")
             return
         }
         runTask {
@@ -1140,13 +1157,13 @@ final class WCLabStore: ObservableObject {
                 if let stamp = WCLabExptEngine.createManualBackup(forDirectory: dir, log: &log) {
                     stamps.append(stamp)
                 } else if failure == nil {
-                    failure = log as String? ?? "备份失败。"
+                    failure = log as String? ?? String(localized: "Backup failed.")
                 }
             }
             await MainActor.run {
                 self.refreshBackups()
-                self.appendLog("手动备份：成功 \(stamps.count)/\(dirs.count) 个账号")
-                self.message = failure ?? "已备份 \(stamps.count) 个账号。"
+                self.appendLog(String(localized: "Manual backup: \(stamps.count)/\(dirs.count) accounts succeeded"))
+                self.message = failure ?? String(localized: "Backed up \(stamps.count) accounts.")
             }
         }
     }
@@ -1154,7 +1171,7 @@ final class WCLabStore: ObservableObject {
     /// 写回备份记录的来源账号；旧备份没有记录时写回当前账号。
     func restoreBackup(_ backup: BackupItem) {
         guard let dir = backup.sourceDirectory ?? displayDirectory else {
-            message = "请先定位微信账号目录。"
+            message = String(localized: "Find a WeChat account directory first.")
             return
         }
         runTask {
@@ -1166,11 +1183,11 @@ final class WCLabStore: ObservableObject {
                 self.refreshCacheLockState()
                 self.appendLog(diag as String? ?? "")
                 if ok {
-                    self.appliedSource = "备份还原"
+                    self.appliedSource = "backup"
                     self.defaults.set(self.appliedSource, forKey: self.kAppliedSource)
-                    self.message = "已把备份 \(backup.name) 还原到账号 \(AccountSpace(path: dir).hashLabel)，重启微信生效。"
+                    self.message = String(localized: "Restored backup \(backup.name) to account \(AccountSpace(path: dir).hashLabel). Restart WeChat to apply.")
                 } else {
-                    self.message = diag as String? ?? "还原失败。"
+                    self.message = diag as String? ?? String(localized: "Restore failed.")
                 }
             }
         }
@@ -1188,7 +1205,7 @@ final class WCLabStore: ObservableObject {
             try? FileManager.default.removeItem(atPath: backup.path)
         }
         refreshBackups()
-        appendLog("已清空 \(count) 份备份")
+        appendLog(String(localized: "Deleted \(count) backups"))
     }
 
     func clearLog() {
