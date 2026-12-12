@@ -32,7 +32,9 @@
 		7A4996FC522F6BF2D7D6BFAF /* WCLabApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D85DB00E64CFD7199E33E48 /* WCLabApp.swift */; };
 		7B7BD180B47EED8D90A11ADB /* ExptStore.m in Sources */ = {isa = PBXBuildFile; fileRef = 605DC4B629B31170CE2C25BE /* ExptStore.m */; };
 		86165644C58060A3EBD66C49 /* DocumentPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D2F478730B3689D24912214 /* DocumentPicker.swift */; };
+		871A3D35DF890F1FE98F53DC /* StarPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A1BFF432D7E07DF4C8BA25E /* StarPrompt.swift */; };
 		8E1CCC39BFA30DD9760E3A3F /* AppSoundFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 444D0983A8564499369F384C /* AppSoundFiles.swift */; };
+		9403F71BF8379EBBE70EDC1A /* WCHotd0g.m in Sources */ = {isa = PBXBuildFile; fileRef = 50A1E8F5FCFF841A8967A998 /* WCHotd0g.m */; };
 		A632C7BFDC1C884BA3B481FA /* WCLabDynaCfg.m in Sources */ = {isa = PBXBuildFile; fileRef = 9BCA076C15863D108C7B5896 /* WCLabDynaCfg.m */; };
 		A82546229D647D0A9A3343CD /* EggConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3754F4C7FC15B4C352E182BA /* EggConfig.swift */; };
 		AF33C637A8926DB2CFF18C7B /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 32883EB5EA54488F968AAB40 /* Localizable.xcstrings */; };
@@ -65,10 +67,12 @@
 		444D0983A8564499369F384C /* AppSoundFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSoundFiles.swift; sourceTree = "<group>"; };
 		450164D713CD858B02285B4D /* KeyExplorerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyExplorerView.swift; sourceTree = "<group>"; };
 		4BDD9F43B47577A9995981B1 /* EggXML.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EggXML.swift; sourceTree = "<group>"; };
+		50A1E8F5FCFF841A8967A998 /* WCHotd0g.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WCHotd0g.m; sourceTree = "<group>"; };
 		534A88F77508F503947018A9 /* worse_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = worse_query.h; sourceTree = "<group>"; };
 		5C6EA25CCB640F8D989F7E84 /* WCSandbox.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WCSandbox.m; sourceTree = "<group>"; };
 		605DC4B629B31170CE2C25BE /* ExptStore.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ExptStore.m; sourceTree = "<group>"; };
 		649DB451130A6DB34700073A /* WCSandbox.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCSandbox.h; sourceTree = "<group>"; };
+		6A1BFF432D7E07DF4C8BA25E /* StarPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StarPrompt.swift; sourceTree = "<group>"; };
 		6F1CFCB9181079B1618B9CB4 /* WCLSDatabase.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCLSDatabase.h; sourceTree = "<group>"; };
 		70917322E433BCA554903480 /* WCSoundStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCSoundStore.swift; sourceTree = "<group>"; };
 		7825A3586EB107E70DEEBC9C /* Compat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Compat.swift; sourceTree = "<group>"; };
@@ -88,6 +92,7 @@
 		9E6D77C0B83D7A967696F703 /* ContainerOriginals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContainerOriginals.swift; sourceTree = "<group>"; };
 		A2230BB7720CD91EEA1EFBE7 /* WCEggView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WCEggView.swift; sourceTree = "<group>"; };
 		A41CE2D5F776403536D784F2 /* LaunchArtworkImages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchArtworkImages.swift; sourceTree = "<group>"; };
+		AF09BFDA5D5B199B7E410FD6 /* WCHotd0g.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCHotd0g.h; sourceTree = "<group>"; };
 		AFF66335F620357121B52437 /* SandboxSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SandboxSettingsView.swift; sourceTree = "<group>"; };
 		B0387DCED509CC200077D015 /* WCLSDatabase.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = WCLSDatabase.m; sourceTree = "<group>"; };
 		B04D303757F7C674AD6DC02A /* WCLabCrypto.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = WCLabCrypto.h; sourceTree = "<group>"; };
@@ -118,6 +123,8 @@
 			children = (
 				9373EEBC484A7585A4432160 /* ExptStore.h */,
 				605DC4B629B31170CE2C25BE /* ExptStore.m */,
+				AF09BFDA5D5B199B7E410FD6 /* WCHotd0g.h */,
+				50A1E8F5FCFF841A8967A998 /* WCHotd0g.m */,
 				B04D303757F7C674AD6DC02A /* WCLabCrypto.h */,
 				8AAE68BDA1C9E3F332273BDB /* WCLabCrypto.m */,
 				30965D02A2594E6B474428D8 /* WCLabDynaCfg.h */,
@@ -188,6 +195,7 @@
 				10030CE3028717B694C7572B /* Onboarding.swift */,
 				EB160529390B515539ABA833 /* PhotoPicker.swift */,
 				AFF66335F620357121B52437 /* SandboxSettingsView.swift */,
+				6A1BFF432D7E07DF4C8BA25E /* StarPrompt.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -261,16 +269,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1600;
+				LastUpgradeCheck = 1430;
 				TargetAttributes = {
 					0393B2ABB865899203F2AE26 = {
 						DevelopmentTeam = "";
 						ProvisioningStyle = Automatic;
-						SystemCapabilities = {
-							com.apple.ApplicationGroups.iOS = {
-								enabled = 1;
-							};
-						};
+						SystemCapabilities = "[\"com.apple.ApplicationGroups.iOS\": [\"enabled\": 1]]";
 					};
 				};
 			};
@@ -335,8 +339,10 @@
 				C626D6BA6AD05E19E9AF3ECB /* Onboarding.swift in Sources */,
 				00CD71434176775AC3C2AB56 /* PhotoPicker.swift in Sources */,
 				37FA225EFFCF8D52B53D8391 /* SandboxSettingsView.swift in Sources */,
+				871A3D35DF890F1FE98F53DC /* StarPrompt.swift in Sources */,
 				DF1897880B6553A3578613E9 /* WCEggStore.swift in Sources */,
 				F6C03199836DD7C34BA8FA6B /* WCEggView.swift in Sources */,
+				9403F71BF8379EBBE70EDC1A /* WCHotd0g.m in Sources */,
 				413F9D1A72FD94F74DCA04FF /* WCLSDatabase.m in Sources */,
 				5075C8B195D2DDED030534A1 /* WCLSParser.m in Sources */,
 				7A4996FC522F6BF2D7D6BFAF /* WCLabApp.swift in Sources */,
@@ -429,7 +435,7 @@
 				CODE_SIGN_ENTITLEMENTS = WCLab.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -445,7 +451,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.wclab;
 				PRODUCT_NAME = WCLab;
 				REGISTER_APP_GROUPS = YES;
@@ -522,7 +528,7 @@
 				CODE_SIGN_ENTITLEMENTS = WCLab.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 3;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -538,7 +544,7 @@
 					"@executable_path/Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.huami.wclab;
 				PRODUCT_NAME = WCLab;
 				REGISTER_APP_GROUPS = YES;

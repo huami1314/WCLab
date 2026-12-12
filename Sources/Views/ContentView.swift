@@ -32,6 +32,7 @@ struct ContentView: View {
     @State private var picker: PickerSheet?
     @State private var showsConfigManager = false
     @AppStorage("wclab.guideShown") private var guideShown = false
+    @ObservedObject private var starPrompt = StarPromptController.shared
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -87,6 +88,12 @@ struct ContentView: View {
             OnboardingView { guideShown = true }
         }
         .sheet(item: $shareItem) { ShareSheet(url: $0.url) }
+        .sheet(isPresented: $starPrompt.isPresented, onDismiss: { starPrompt.sheetDismissed() }) {
+            StarPromptView(controller: starPrompt)
+        }
+        .onChange(of: guideShown) { shown in
+            if shown { starPrompt.startIfEligible() }
+        }
         .alert("WCLab", isPresented: Binding(
             get: { store.message != nil },
             set: { if !$0 { store.message = nil } }
@@ -111,6 +118,7 @@ struct ContentView: View {
             #endif
             store.bootstrapEnvironment(showError: false)
             store.syncCatalog()
+            if guideShown { starPrompt.startIfEligible() }
         }
     }
 

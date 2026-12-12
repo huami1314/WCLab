@@ -15,7 +15,8 @@ struct SandboxSettingsView: View {
         Form {
             Section {
                 LabeledContent("Status", value: store.sandboxStatusText)
-                LabeledContent("In Use", value: store.appGroupName)
+                LabeledContent("App Group", value: store.appGroupName)
+                LabeledContent("Exploit", value: store.escaperMethodTitle)
                 LabeledContent("WeChat Container") {
                     Text(store.containerPath.map { ($0 as NSString).lastPathComponent } ?? String(localized: "Not Found"))
                         .lineLimit(1)
@@ -23,6 +24,21 @@ struct SandboxSettingsView: View {
                 }
             } header: {
                 Text("Current")
+            }
+
+            Section {
+                Picker("Exploit", selection: Binding(
+                    get: { store.escaperMethod },
+                    set: { store.applyEscaperMethod($0) }
+                )) {
+                    Text("hotd0g").tag(Int(WCEscaperMethod.hotd0g.rawValue))
+                    Text("worse_query").tag(Int(WCEscaperMethod.worseQuery.rawValue))
+                }
+                .pickerStyle(.segmented)
+            } header: {
+                Text("Exploit")
+            } footer: {
+                Text("hotd0g needs no App Group and reaches the WeChat container and Media; it is the default. worse_query goes through an App Group container query and is fixed from iOS 27.3 beta 2. The other one is still tried as a fallback.")
             }
 
             Section {
@@ -100,7 +116,7 @@ struct SandboxSettingsView: View {
                 Text("The self-check requests an extension for a system folder and for the WeChat container, and lists the result for each group and flag.")
             }
         }
-        .navigationTitle("App Group")
+        .navigationTitle("Sandbox")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

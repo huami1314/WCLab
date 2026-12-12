@@ -10,6 +10,8 @@ final class WCLabStore: ObservableObject {
 
     // MARK: - 环境与沙盒状态
     @Published var sandboxReady: Bool = false
+    /// 选中的逃逸通道：0 = hotd0g（默认），1 = worse_query。
+    @Published var escaperMethod: Int = Int(WCEscaperMethodSelected().rawValue)
     @Published var sandboxStatusText: String = String(localized: "Not Loaded")
     @Published var appGroupName: String = String(localized: "Not Resolved")
     @Published var containerPath: String?
@@ -118,7 +120,6 @@ final class WCLabStore: ObservableObject {
     func loadSimulatorPreviewData() {
         sandboxReady = true
         sandboxStatusText = String(localized: "Connected")
-        appGroupName = "group.com.huami.wclab"
         containerPath = "/private/var/mobile/Containers/Data/Application/8B91C2A4-3E12-4F55-9A10-1234567890AB"
         wechatApps = [
             WeChatAppInfo(containerPath: "/private/var/mobile/Containers/Data/Application/8B91C2A4-3E12-4F55-9A10-1234567890AB",
@@ -385,6 +386,20 @@ final class WCLabStore: ObservableObject {
     }
 
     /// group 传 nil 表示清除手动指定，回到自动选择。
+    /// 切换逃逸通道，按新通道重新检测一次环境。
+    func applyEscaperMethod(_ method: Int) {
+        WCSetEscaperMethod(WCEscaperMethod(rawValue: method) ?? .hotd0g)
+        escaperMethod = method
+        appendLog(String(localized: "Exploit switched to \(WCEscaperMethodName(WCEscaperMethod(rawValue: method) ?? .hotd0g))"))
+        bootstrapEnvironment(showError: true)
+    }
+
+    var escaperMethodTitle: String {
+        escaperMethod == Int(WCEscaperMethod.worseQuery.rawValue)
+            ? String(localized: "worse_query")
+            : String(localized: "hotd0g")
+    }
+
     func applyAppGroup(_ group: String?) {
         WCSetAppGroupOverride(group)
         appendLog(group.map { String(localized: "App Group set manually: \($0)") } ?? String(localized: "Manual App Group cleared. Using automatic selection."))

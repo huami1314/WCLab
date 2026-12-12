@@ -2328,13 +2328,13 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "兼容系统"
+            "value" : "兼容性"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "相容系統"
+            "value" : "相容性"
           }
         }
       }
@@ -8096,7 +8096,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sandbox"
+            "value" : "Hộp cát"
           }
         },
         "zh-Hans" : {
@@ -11339,6 +11339,644 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "更高版本 worse_query 暫未適配，能否存取以沙盒自檢為準。"
+          }
+        }
+      }
+    },
+    "Welcome to WCLab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎使用 WCLab"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歡迎使用 WCLab"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chào mừng đến với WCLab"
+          }
+        }
+      }
+    },
+    "WeChat Lab" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微信实验室"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "微信實驗室"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phòng thí nghiệm WeChat"
+          }
+        }
+      }
+    },
+    "Welcome" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "歡迎"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chào mừng"
+          }
+        }
+      }
+    },
+    "I Understand, Continue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我已了解，继续"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我已瞭解，繼續"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tôi đã hiểu, tiếp tục"
+          }
+        }
+      }
+    },
+    "Disclaimer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免责声明"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免責聲明"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tuyên bố miễn trừ trách nhiệm"
+          }
+        }
+      }
+    },
+    "Exploit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用链"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用鏈"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuỗi khai thác"
+          }
+        }
+      }
+    },
+    "Sandbox Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沙盒设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "沙盒設定"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cài đặt hộp cát"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mặc định"
+          }
+        }
+      }
+    },
+    "App Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group"
+          }
+        }
+      }
+    },
+    "App Group unavailable (not needed by hotd0g)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group 不可用（hotd0g 不需要它）"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group 不可用（hotd0g 不需要它）"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App Group không khả dụng (hotd0g không cần)"
+          }
+        }
+      }
+    },
+    "Exploit switched to %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用链已切换为 %@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "利用鏈已切換為 %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã chuyển chuỗi khai thác sang %@"
+          }
+        }
+      }
+    },
+    "iOS 15.0 and later" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 15.0 及更高版本"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 15.0 及以上版本"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 15.0 trở lên"
+          }
+        }
+      }
+    },
+    "hotd0g needs no App Group and reaches the WeChat container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能直接到微信容器"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能直接到微信容器"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g không cần App Group và truy cập trực tiếp vùng chứa WeChat"
+          }
+        }
+      }
+    },
+    "worse_query stays available as a fallback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query 仍可作为兜底"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query 仍可作為備援"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query vẫn là phương án dự phòng"
+          }
+        }
+      }
+    },
+    "hotd0g bootstraps through iCloud Drive, so keep iCloud Drive available on the device. worse_query was fixed from iOS 27.3 beta 2." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 靠 iCloud Drive 做引导，设备上要能用到 iCloud Drive。worse_query 从 iOS 27.3 beta 2 起被修。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 靠 iCloud Drive 做引導，裝置上要能用到 iCloud Drive。worse_query 從 iOS 27.3 beta 2 起被修。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g dùng iCloud Drive để khởi tạo, hãy đảm bảo iCloud Drive dùng được trên máy. worse_query đã bị vá từ iOS 27.3 beta 2."
+          }
+        }
+      }
+    },
+    "hotd0g asks siriactionsd to resolve a forged File Provider bookmark. It needs no App Group, so it also works when sideloading." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 让 siriactionsd 解析伪造的 File Provider 书签，不需要 App Group，所以自签名也能用。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 讓 siriactionsd 解析偽造的 File Provider 書籤，不需要 App Group，所以自簽也能用。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g nhờ siriactionsd phân giải một bookmark File Provider giả, không cần App Group nên bản tự ký cũng dùng được."
+          }
+        }
+      }
+    },
+    "worse_query (App Group container query) can be selected in About ▸ Sandbox, and is still tried as a fallback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query（App Group 容器查询）可以在「关于 → 沙盒」里切换，另一条仍会自动兜底。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query（App Group 容器查詢）可以在「關於 → 沙盒」裡切換，另一條仍會自動備援。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "worse_query (truy vấn vùng chứa App Group) có thể chọn trong Giới thiệu ▸ Hộp cát, và vẫn được thử làm phương án dự phòng."
+          }
+        }
+      }
+    },
+    "System access and available features vary by OS version, device and signing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统访问能力和可用功能随系统版本、设备和签名方式而不同。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系統存取能力和可用功能隨系統版本、裝置和簽名方式而不同。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khả năng truy cập hệ thống và tính năng có sẵn tuỳ phiên bản hệ điều hành, thiết bị và cách ký."
+          }
+        }
+      }
+    },
+    "Changes are written to WeChat's own experiment cache. Quit WeChat completely before writing, and back up before you start." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改动写进微信自己的实验缓存。写入前请彻底退出微信，并先做好备份。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "改動寫進微信自己的實驗快取。寫入前請徹底退出微信，並先做好備份。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thay đổi được ghi vào bộ nhớ đệm thử nghiệm của chính WeChat. Hãy thoát hẳn WeChat trước khi ghi và sao lưu trước."
+          }
+        }
+      }
+    },
+    "Locking the cache stops WeChat from writing its experiment table back. Unlock it once the feature works, so WeChat can sync normally again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定缓存会阻止微信把实验表写回。确认功能生效后请解锁，让微信恢复正常同步。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "鎖定快取會阻止微信把實驗表寫回。確認功能生效後請解鎖，讓微信恢復正常同步。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Khoá bộ nhớ đệm ngăn WeChat ghi đè lại bảng thử nghiệm. Hãy mở khoá khi tính năng đã chạy, để WeChat đồng bộ lại bình thường."
+          }
+        }
+      }
+    },
+    "Some experiments can change WeChat's behaviour or cause instability. Revert the switch if anything goes wrong." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些实验会改变微信的行为或导致不稳定，出问题就把开关关掉还原。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有些實驗會改變微信的行為或導致不穩定，出問題就把開關關掉還原。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Một số thử nghiệm có thể đổi hành vi WeChat hoặc gây bất ổn. Hãy tắt lại nếu có vấn đề."
+          }
+        }
+      }
+    },
+    "Use only devices and accounts you own or are authorized to manage. You are responsible for the changes you choose to apply." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在你拥有或获得授权管理的设备和账号上使用，改动后果由你承担。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僅在你擁有或獲得授權管理的裝置和帳號上使用，改動後果由你承擔。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ dùng trên thiết bị và tài khoản bạn sở hữu hoặc được phép quản lý. Bạn tự chịu trách nhiệm về thay đổi mình áp dụng."
+          }
+        }
+      }
+    },
+    "This software is provided without warranty. Read the included license before use." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本软件不提供任何担保，使用前请阅读随附的许可证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本軟體不提供任何擔保，使用前請閱讀隨附的許可證。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phần mềm không kèm bảo hành. Hãy đọc giấy phép đi kèm trước khi dùng."
+          }
+        }
+      }
+    },
+    "Enjoying WCLab?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "喜欢 WCLab 吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "喜歡 WCLab 嗎？"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bạn thấy WCLab hữu ích chứ?"
+          }
+        }
+      }
+    },
+    "If WCLab is useful to you, a GitHub star helps a lot." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 WCLab 对你有帮助，去 GitHub 点个 star 会很有帮助。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 WCLab 對你有幫助，去 GitHub 點個 star 會很有幫助。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nếu WCLab hữu ích, một star trên GitHub sẽ giúp ích rất nhiều."
+          }
+        }
+      }
+    },
+    "Star on GitHub" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去 GitHub 点 Star"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "去 GitHub 點 Star"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Star trên GitHub"
+          }
+        }
+      }
+    },
+    "hotd0g needs no App Group and reaches the WeChat container directly. worse_query goes through an App Group container query and stops working from iOS 27.3 beta 2; whichever is not selected is still tried as a fallback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能直接到微信容器；worse_query 走 App Group 容器查询，从 iOS 27.3 beta 2 起失效。没选中的那条仍会自动兜底。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能直接到微信容器；worse_query 走 App Group 容器查詢，從 iOS 27.3 beta 2 起失效。沒選中的那條仍會自動備援。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g không cần App Group và truy cập trực tiếp vùng chứa WeChat; worse_query dùng truy vấn vùng chứa App Group và hỏng từ iOS 27.3 beta 2. Cách còn lại vẫn được thử làm dự phòng."
+          }
+        }
+      }
+    },
+    "hotd0g needs no App Group and reaches the WeChat container and Media; it is the default. worse_query goes through an App Group container query and is fixed from iOS 27.3 beta 2. The other one is still tried as a fallback." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能到微信容器和 Media，是默认通道；worse_query 走 App Group 容器查询，从 iOS 27.3 beta 2 起被修。没选中的那条仍会自动兜底。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g 不需要 App Group，能到微信容器和 Media，是預設通道；worse_query 走 App Group 容器查詢，從 iOS 27.3 beta 2 起被修。沒選中的那條仍會自動備援。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "hotd0g không cần App Group, tới được vùng chứa WeChat và Media, là mặc định; worse_query dùng truy vấn vùng chứa App Group và đã bị vá từ iOS 27.3 beta 2. Cách còn lại vẫn được thử làm dự phòng."
+          }
+        }
+      }
+    },
+    "With TrollStore, install the .tipa to read and write the WeChat container directly. When sideloading, install the .ipa: it defaults to hotd0g, which needs no App Group, and falls back to worse_query." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巨魔用户装 .tipa 可以直接读写微信容器。侧载装 .ipa：默认 hotd0g，不需要 App Group，失败会退回 worse_query。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "巨魔使用者裝 .tipa 可以直接讀寫微信容器。側載裝 .ipa：預設 hotd0g，不需要 App Group，失敗會退回 worse_query。"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Người dùng TrollStore cài .tipa để đọc/ghi trực tiếp vùng chứa WeChat. Bản sideload cài .ipa: mặc định hotd0g, không cần App Group, sẽ tự lùi về worse_query."
           }
         }
       }

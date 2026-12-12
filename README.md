@@ -4,10 +4,12 @@
 
 <h1 align="center">WCLab</h1>
 
-[![Version](https://img.shields.io/badge/version-1.0.4-07C160)](https://github.com/huami1314/WCLab/releases/latest)
-[![Platform](https://img.shields.io/badge/iOS-26%20%7C%2027-black?logo=apple)](#兼容性)
+[![Version](https://img.shields.io/badge/version-2.0-07C160)](https://github.com/huami1314/WCLab/releases/latest)
+[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.3%20RC-black?logo=apple)](#兼容性)
 [![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huami1314/WCLab)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
+
+**简体中文** · [English](README_EN.md) · [繁體中文](README_ZH-HANT.md) · [Tiếng Việt](README_VI.md)
 
 微信实验室：在 iPhone 上直接开关微信的灰度实验。不注入、不重签微信，也不需要越狱，改的是微信本地的实验缓存。由 [huami1314](https://github.com/huami1314) 开发。
 
@@ -22,20 +24,32 @@
 | 备份 | 每次写入前自动备份，最多保留 15 份；手动备份、还原、清空 |
 | 热更新 | 查看微信热更新版本，备份、恢复、清空 |
 | 多开与多账号 | 分身各自一个容器，可以切换；多账号时可以一次写入全部账号，也可以只改一个 |
+| 逃逸通道 | hotd0g（默认，无需 App Group）/ worse_query 可切换，另一条自动兜底 |
 
 一个功能可能要同时改好几个键，开关时整组写入、整组还原。关掉开关会恢复成第一次修改前的原始状态，原本没有的键会被删除。
 
 写入前请先彻底退出微信，写完再启动。微信启动后可能把内存里的实验表写回去，覆盖这次的修改，所以默认开启“写入后锁定缓存”。确认功能生效后可以解锁，让微信恢复正常同步。
 
+## 逃逸通道
+
+侧载版有两条通道，在“关于 → 沙盒设置 → 利用链”里切换，**默认 hotd0g**，另一条仍会自动兜底。
+
+| 通道 | 原理 | 需要 App Group | 可达范围 |
+| --- | --- | --- | --- |
+| `hotd0g`（默认） | 让 `siriactionsd` 解析伪造的 File Provider 书签，拿它签发的 sandbox extension | 不需要 | `/private/var/mobile/{Containers,Media}`，微信容器就在这里 |
+| `worse_query` | App Group 容器 + `Library/Caches` 软链 + 容器查询 | 需要一个可用 Group | 容器、部分系统路径；从 iOS 27.3 beta 2 起被修 |
+
+hotd0g 不需要 App Group，所以**自签名 / 没有 Group 的证书也能用**；代价是它靠 iCloud Drive 的 File Provider 书签做引导，设备上要能用到 iCloud Drive。`worse_query` 需要签名里至少有一个可用的 App Group，签名工具改写了 Group 时可以在“关于 → 沙盒设置 → App Group”里手动指定。
+
+两条都失败时会明确写出各自的原因，“关于 → 沙盒设置 → 运行沙盒自检”里能看到逐条尝试的结果。
+
 ## 兼容性
 
-支持 **iOS 27.3 beta 1 及以下**，iOS 26.x 需要 alt flags。基于 [worse_query](https://github.com/forcequitOS/worse_query)，能否访问微信容器以“关于 → App Group → 运行沙盒自检”的结果为准。
+侧载版走 hotd0g 时**支持 iOS 15.0 – 27.3 RC**（按上游 hotd0g 的说明），实测 iOS 27.0.1 可用；`worse_query` 在 iOS 27.3 beta 2 及以下可用，iOS 26.x 需要 alt flags。能否访问微信容器以“关于 → 沙盒设置 → 运行沙盒自检”的结果为准。
 
-签名所用的证书和描述文件必须提供至少一个可用的 App Group。App 运行时读取实际签名里的 Group，签名工具改写了 Group 时可以在“关于 → App Group”里手动指定。发布的 IPA 用 ad-hoc 签名嵌入这些 entitlements，方便 SideStore、AltStore 重签时识别。
+签名时如果提示描述文件不允许某个 Group，把 `WCLab.entitlements` 里对应的那行删掉即可——侧载版不依赖 Group 也能通过 hotd0g 工作，App 里也不会再内置任何 Group 名字。
 
-如果签名时提示描述文件不允许某个 Group，把 `WCLab.entitlements` 里对应的那行删掉即可。
-
-巨魔（TrollStore）用户直接装 `.tipa`。它用 ldid 伪签了 `com.apple.private.security.no-sandbox`（保留自己的容器、去掉沙盒）加 `AppDataContainers`，进程不走 worse_query 逃逸就能直接读写微信容器，不受 iOS 版本限制（装得上巨魔即可），最低系统 16.0。沙盒自检会显示 `direct: ok`。
+巨魔（TrollStore）用户直接装 `.tipa`。它用 ldid 伪签了 `com.apple.private.security.no-sandbox`（保留自己的容器、去掉沙盒）加 `AppDataContainers`，进程不走逃逸就能直接读写微信容器，不受 iOS 版本限制（装得上巨魔即可），最低系统 16.0。沙盒自检会显示 `direct: ok`。
 
 ## 下载
 
@@ -78,6 +92,8 @@
 
 ## 鸣谢
 
+- [lostfnm — hotd0g](https://github.com/lostfnm/hotd0g)：默认通道的原始研究（GPL-3.0）
+- [rooootdev — blobswap](https://github.com/rooootdev/blobswap)：引导取真实 File Provider 标识的做法（GPL-3.0）
 - [forcequitOS / Taj C — worse_query](https://github.com/forcequitOS/worse_query)
 - [PIE-xu — WCDuoGlass](https://github.com/PIE-xu/WCDuoGlass)
 - [huami1314 — WCABTestConfig](https://github.com/huami1314/WCABTestConfig)

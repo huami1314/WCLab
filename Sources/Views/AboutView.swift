@@ -33,23 +33,38 @@ struct AboutView: View {
                         .foregroundStyle(Color(uiColor: .label))
                 }
             } footer: {
-                Text("With TrollStore, install the .tipa to read and write the WeChat container directly. When sideloading, install the .ipa, which uses worse_query.")
+                Text("With TrollStore, install the .tipa to read and write the WeChat container directly. When sideloading, install the .ipa: it defaults to hotd0g, which needs no App Group, and falls back to worse_query.")
             }
 
-            Section("Environment") {
+            Section {
+                Picker(selection: Binding(
+                    get: { store.escaperMethod },
+                    set: { store.applyEscaperMethod($0) }
+                )) {
+                    Text("hotd0g").tag(Int(WCEscaperMethod.hotd0g.rawValue))
+                    Text("worse_query").tag(Int(WCEscaperMethod.worseQuery.rawValue))
+                } label: {
+                    Text("Exploit")
+                }
+                row("Status", value: store.sandboxStatusText)
                 Button {
                     showsGroupSheet = true
                 } label: {
-                    HStack(spacing: 12) {
-                        row("App Group", value: store.appGroupName)
-                        Image(systemName: "chevron.up.chevron.down")
+                    HStack {
+                        Text("Sandbox Settings")
+                            .foregroundStyle(Color(uiColor: .label))
+                        Spacer()
+                        Image(systemName: "chevron.right")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.tertiary)
                     }
-                    .foregroundStyle(Color(uiColor: .label))
                     .contentShape(Rectangle())
                 }
                 row("WeChat Container", value: store.containerPath.map { ($0 as NSString).lastPathComponent } ?? String(localized: "Not Found"))
+            } header: {
+                Text("Sandbox")
+            } footer: {
+                Text("hotd0g needs no App Group and reaches the WeChat container directly. worse_query goes through an App Group container query and stops working from iOS 27.3 beta 2; whichever is not selected is still tried as a fallback.")
             }
 
             Section {

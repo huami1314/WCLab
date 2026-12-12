@@ -14,6 +14,7 @@
 #import "WCSandbox.h"
 #import "WCLSDatabase.h"
 #import "worse_query.h"
+#import "WCHotd0g.h"
 
 #include <dlfcn.h>
 #include <objc/message.h>
@@ -30,8 +31,6 @@
 #include <mach-o/fat.h>
 #include <libkern/OSByteOrder.h>
 
-/// 读不到签名里的 Group 时才用的兜底。
-static NSString *const kOwnGroup = @"group.com.huami.wclab";
 static NSString *const kOverrideKey = @"wclab.appGroupOverride";
 static NSString *const kAppsRoot = @"/private/var/mobile/Containers/Data/Application";
 
@@ -209,20 +208,12 @@ NSArray<NSString *> *WCAppGroupCandidates(void) {
     if (override) [ordered addObject:override];
     if (WCLastGoodGroup) [ordered addObject:WCLastGoodGroup];
 
-    // 自己的 Group 放前面，其次才是同签名的其它 Group。
+    // 只用签名里真实存在的 Group：不内置任何 group 名字，也不按 bundle id 编一个出来。
+    // 自签名没有 Group 时这里就是空的——hotd0g 通道本来也不需要 Group。
     NSMutableArray<NSString *> *signedGroups = [NSMutableArray array];
     [signedGroups addObjectsFromArray:WCEntitledAppGroups()];
     if (!signedGroups.count) [signedGroups addObjectsFromArray:WCSignedAppGroupsFallback()];
-    for (NSString *group in signedGroups) {
-        if ([group isEqualToString:kOwnGroup]) [ordered addObject:group];
-    }
     for (NSString *group in signedGroups) [ordered addObject:group];
-
-    // 签名里有 Group 就只列签名里的，不再塞进设备上根本不存在的内置 Group。
-    if (!signedGroups.count) {
-        [ordered addObject:kOwnGroup];
-        [ordered addObject:[@"group." stringByAppendingString:NSBundle.mainBundle.bundleIdentifier ?: @"com.huami.wclab"]];
-    }
 
     NSMutableArray<NSString *> *result = [NSMutableArray array];
     for (NSString *group in ordered) {
@@ -297,15 +288,55 @@ static BOOL WCDirectlyAccessible(NSString *path) {
     return NO;
 }
 
-/// 逐个 Group / flag 组合尝试，返回第一个真正能打开 target 的 handle。
-static int64_t WCGrantAccessVerbose(NSString *path, NSMutableArray<NSString *> *attempts) {
-    if (WCDirectlyAccessible(path)) {
-        if (attempts) [attempts insertObject:NSLocalizedString(@"direct: ok (outside the sandbox, no extension needed)", nil) atIndex:0];
-        return WC_DIRECT_HANDLE;
+/// hotd0g 通道：不需要 App Group。能到 /private/var/mobile/{Containers,Media}，
+/// 微信容器就在里面，所以自签名没有 Group、或者 worse_query 被修掉的系统上靠它。
+static int64_t WCGrantViaHotd0g(NSString *path, NSMutableArray<NSString *> *attempts) {
+    if (!WCHotd0gCanReach(path)) return -1;
+    NSString *method = nil;
+    int64_t handle = WCHotd0gGrant(path, &method);
+    if (handle >= 0 && WCTargetOpens(path)) {
+        if (attempts) [attempts insertObject:@"hotd0g: ok" atIndex:0];
+        return handle;
     }
+    if (handle >= 0) {
+        WCHotd0gRelease(handle);
+        method = @"token does not open target";
+    }
+    if (attempts) [attempts addObject:[NSString stringWithFormat:@"hotd0g: %@", method ?: @"failed"]];
+    return -1;
+}
+
+static NSString *const kEscaperKey = @"wclab.escaper";
+
+WCEscaperMethod WCEscaperMethodSelected(void) {
+    NSNumber *stored = [NSUserDefaults.standardUserDefaults objectForKey:kEscaperKey];
+    // 没设置过就是 hotd0g：它不需要 App Group，自签名也能跑。
+    return stored.integerValue == WCEscaperMethodWorseQuery ? WCEscaperMethodWorseQuery : WCEscaperMethodHotd0g;
+}
+
+void WCSetEscaperMethod(WCEscaperMethod method) {
+    [NSUserDefaults.standardUserDefaults setInteger:(method == WCEscaperMethodWorseQuery
+                                                    ? WCEscaperMethodWorseQuery : WCEscaperMethodHotd0g)
+                                             forKey:kEscaperKey];
+    // 换通道时把上一条通道的连接/载体清掉。
+    WCHotd0gReset();
+    WCLastGoodGroup = nil;
+}
+
+NSString *WCEscaperMethodName(WCEscaperMethod method) {
+    return method == WCEscaperMethodWorseQuery ? @"worse_query" : @"hotd0g";
+}
+
+/// 逐个 Group / flag 组合尝试，返回第一个真正能打开 target 的 handle。
+static int64_t WCGrantViaGroups(NSString *path, NSMutableArray<NSString *> *attempts) {
     NSArray<NSString *> *usable = WCUsableAppGroups();
     if (!usable.count) {
-        if (attempts) [attempts addObject:NSLocalizedString(@"No usable App Group (none in the signature, or its container doesn't exist)", nil)];
+        // 选的是 hotd0g 时这条通道根本不需要 Group，别把它报成错误。
+        if (attempts) {
+            [attempts addObject:WCEscaperMethodSelected() == WCEscaperMethodHotd0g
+                ? NSLocalizedString(@"App Group unavailable (not needed by hotd0g)", nil)
+                : NSLocalizedString(@"No usable App Group (none in the signature, or its container doesn't exist)", nil)];
+        }
         return -1;
     }
     for (NSString *group in usable) {
@@ -330,6 +361,26 @@ static int64_t WCGrantAccessVerbose(NSString *path, NSMutableArray<NSString *> *
             if (attempts) [attempts addObject:[NSString stringWithFormat:@"%@: %@", label, WCDescribe(handle)]];
             if (handle == -2) break; // 系统没有这套 API，换 flag 也没用
         }
+    }
+    return -1;
+}
+
+static int64_t WCGrantAccessVerbose(NSString *path, NSMutableArray<NSString *> *attempts) {
+    if (WCDirectlyAccessible(path)) {
+        if (attempts) [attempts insertObject:NSLocalizedString(@"direct: ok (outside the sandbox, no extension needed)", nil) atIndex:0];
+        return WC_DIRECT_HANDLE;
+    }
+    // 选中的通道先试；失败再试另一条，不把用户锁死在一条坏路上。
+    BOOL hotd0gFirst = WCEscaperMethodSelected() == WCEscaperMethodHotd0g;
+    if (hotd0gFirst) {
+        int64_t hot = WCGrantViaHotd0g(path, attempts);
+        if (hot >= 0) return hot;
+    }
+    int64_t viaGroups = WCGrantViaGroups(path, attempts);
+    if (viaGroups >= 0) return viaGroups;
+    if (!hotd0gFirst) {
+        int64_t hot = WCGrantViaHotd0g(path, attempts);
+        if (hot >= 0) return hot;
     }
     return -1;
 }
@@ -978,3 +1029,72 @@ NSArray<NSString *> *WCExptDirectoriesInContainer(NSString *container, NSString 
     return result;
 }
 
+
+
+#pragma mark - 无头自检（WC_TEST=1）
+
+// 给设备上的验证用：启动 1.5s 后自己找微信容器、申请扩展、定位 mmexpt，把结果写进
+// Documents/wclab-test.txt 并打到 NSLog。正常使用不会触发。
+static void WCTestEmit(NSMutableString *report, NSString *format, ...) NS_FORMAT_FUNCTION(2, 3);
+static void WCTestEmit(NSMutableString *report, NSString *format, ...) {
+    va_list args;
+    va_start(args, format);
+    NSString *line = [[NSString alloc] initWithFormat:format arguments:args];
+    va_end(args);
+    [report appendFormat:@"%@\n", line];
+    NSLog(@"[wctest] %@", line);
+}
+
+__attribute__((constructor)) static void WCTestBoot(void) {
+    const char *flag = getenv("WC_TEST");
+    if (!flag || !*flag) return;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)),
+                   dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSMutableString *report = [NSMutableString string];
+#define emit(...) WCTestEmit(report, __VA_ARGS__)
+        emit(@"bundle=%@ version=%@", NSBundle.mainBundle.bundleIdentifier, NSBundle.mainBundle.infoDictionary[@"CFBundleShortVersionString"]);
+        emit(@"groups=%@", WCEntitledAppGroups() ?: @[]);
+        emit(@"hotd0g diagnostics:\n%@", WCHotd0gDiagnostics());
+
+        NSArray<WCWeChatApp *> *apps = WCWeChatApps();
+        emit(@"wechat apps=%lu", (unsigned long)apps.count);
+        for (WCWeChatApp *app in apps) emit(@"  %@ → %@", app.bundleID, app.containerPath);
+
+        WCWeChatApp *first = apps.firstObject;
+        if (first) {
+            NSString *container = first.containerPath;
+            emit(@"target container=%@", container);
+            NSString *method = nil;
+            int64_t handle = WCGrantAccess(container, &method);
+            emit(@"grant=%@ handle=%lld method=%@", handle >= 0 ? @"ok" : @"FAILED", (long long)handle, method ?: @"-");
+            if (handle >= 0) {
+                emit(@"container listing=%@", [[NSFileManager defaultManager] contentsOfDirectoryAtPath:container error:NULL]);
+                // 真正能写吗：在 mmexpt 里开一个已有缓存文件的 O_RDWR（不写一个字节）。
+                NSArray *dirs = WCExptDirectoriesInContainer(container, NULL);
+                emit(@"mmexpt dirs=%lu", (unsigned long)dirs.count);
+                for (NSString *dir in dirs) {
+                    emit(@"  %@ → %@", dir.lastPathComponent,
+                         [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL]);
+                    for (NSString *name in @[@"exptappkey.cache", @"exptappitem.cache"]) {
+                        NSString *file = [dir stringByAppendingPathComponent:name];
+                        errno = 0;
+                        int fd = open(file.fileSystemRepresentation, O_RDWR | O_CLOEXEC);
+                        emit(@"    %@ O_RDWR=%d errno=%d", name, fd, fd >= 0 ? 0 : errno);
+                        if (fd >= 0) close(fd);
+                    }
+                    break;
+                }
+                WCReleaseAccess(handle);
+            } else {
+                WCSetAppGroupOverride(nil);
+                NSString *diag = nil;
+                NSArray *dirs = WCExptDirectoriesInContainer(container, &diag);
+                emit(@"direct scan returned %lu dirs; diag head:\n%@", (unsigned long)dirs.count,
+                     [diag substringToIndex:MIN((NSUInteger)1200, diag.length)]);
+            }
+        }
+        NSString *out = [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/wclab-test.txt"];
+        [[report dataUsingEncoding:NSUTF8StringEncoding] writeToFile:out atomically:YES];
+        NSLog(@"[wctest] report → %@", out);
+    });
+}

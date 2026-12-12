@@ -9,10 +9,24 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/// 逃逸通道。hotd0g 不需要 App Group，能到 /private/var/mobile/{Containers,Media}；
+/// worse_query 走 App Group + 容器查询。默认 hotd0g。
+typedef NS_ENUM(NSInteger, WCEscaperMethod) {
+    WCEscaperMethodHotd0g = 0,
+    WCEscaperMethodWorseQuery = 1,
+};
+
+/// 当前选中的通道（未设置过时是 hotd0g）。
+WCEscaperMethod WCEscaperMethodSelected(void);
+/// 切换通道；会清掉上一条通道的连接与缓存。
+void WCSetEscaperMethod(WCEscaperMethod method);
+/// "hotd0g" / "worse_query"。
+NSString *WCEscaperMethodName(WCEscaperMethod method);
+
 /// 本 App 生效签名里带的所有 App Group。
 NSArray<NSString *> *WCEntitledAppGroups(void);
 
-/// 候选 Group（手动指定 → 成功过的 → 签名里的 → 内置兜底），已去重。
+/// 候选 Group（手动指定 → 本次成功过的 → 签名里真实有的），已去重；签名没有 Group 时为空。
 NSArray<NSString *> *WCAppGroupCandidates(void);
 
 /// 候选里真正存在容器的那些（可以拿来做 worse_query）。
