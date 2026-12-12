@@ -45,7 +45,7 @@ Khi cả hai đều thất bại, lý do của từng chuỗi được ghi rõ, 
 
 ## Tương thích
 
-Bản sideload dùng hotd0g và **hỗ trợ iOS 15.0 – 27.3 RC** (theo tài liệu upstream của hotd0g), đã kiểm chứng trên iOS 27.0.1. `worse_query` dùng được đến iOS 27.3 beta 2 và cần alt flags trên iOS 26.x. Việc có truy cập được vùng chứa WeChat hay không lấy theo kết quả **Giới thiệu → Cài đặt hộp cát → Chạy tự kiểm tra hộp cát**.
+Bản thân hotd0g hỗ trợ **iOS 15.0 – 27.3 RC** (theo tài liệu upstream), nhưng app này yêu cầu **iOS 16.0 trở lên** (dùng NavigationStack và các API iOS 16 khác), nên không cài được trên iOS 15. Đã kiểm chứng trên iOS 27.0.1. `worse_query` dùng được đến iOS 27.3 beta 2 và cần alt flags trên iOS 26.x. Việc có truy cập được vùng chứa WeChat hay không lấy theo kết quả **Giới thiệu → Cài đặt hộp cát → Chạy tự kiểm tra hộp cát**.
 
 Nếu khi ký báo profile không cho phép một group, hãy xoá dòng đó trong `WCLab.entitlements` — hotd0g vẫn chạy mà không cần group, và app không còn nhúng sẵn tên group nào.
 

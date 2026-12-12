@@ -45,7 +45,7 @@ hotd0g 不需要 App Group，所以**自签名 / 没有 Group 的证书也能用
 
 ## 兼容性
 
-侧载版走 hotd0g 时**支持 iOS 15.0 – 27.3 RC**（按上游 hotd0g 的说明），实测 iOS 27.0.1 可用；`worse_query` 在 iOS 27.3 beta 2 及以下可用，iOS 26.x 需要 alt flags。能否访问微信容器以“关于 → 沙盒设置 → 运行沙盒自检”的结果为准。
+hotd0g 上游支持 **iOS 15.0 – 27.3 RC**，但本 App 自身最低 **iOS 16.0**（用了 NavigationStack 等 iOS 16 API），iOS 15 上装不上；实测 iOS 27.0.1 可用；`worse_query` 在 iOS 27.3 beta 2 及以下可用，iOS 26.x 需要 alt flags。能否访问微信容器以“关于 → 沙盒设置 → 运行沙盒自检”的结果为准。
 
 签名时如果提示描述文件不允许某个 Group，把 `WCLab.entitlements` 里对应的那行删掉即可——侧载版不依赖 Group 也能通过 hotd0g 工作，App 里也不会再内置任何 Group 名字。
 
