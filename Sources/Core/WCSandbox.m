@@ -800,7 +800,20 @@ static NSString *WCContainerBundleID(NSString *containerPath) {
 
 /// 依次用 LaunchServices 列举、SpringBoardServices 取 Bundle ID、直接读 LaunchServices 数据库找微信，
 /// 前一种拿不到才用下一种（不同签名下能用的接口不一样）。
+/// 侧载版在枚举之前先拿到整棵容器树：没有它 LaunchServices / SpringBoardServices
+/// 都返回 0，微信当然找不到。hotd0g 一条 grant 就够（/private/var/mobile/Containers），
+/// 拿到后整个子树都能直接 stat。
+static void WCEnsureContainerEscape(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        if (WCEscaperMethodSelected() != WCEscaperMethodHotd0g) return;
+        int64_t handle = WCHotd0gGrant(@"/private/var/mobile/Containers", NULL);
+        WCSandboxLog(NSLocalizedString(@"Container tree escape: %@", nil), handle >= 0 ? @"ok" : @"failed");
+    });
+}
+
 NSArray<WCWeChatApp *> *WCWeChatApps(void) {
+    WCEnsureContainerEscape();
     dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY | RTLD_LOCAL);
     NSMutableArray<WCWeChatApp *> *result = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
@@ -841,6 +854,39 @@ NSArray<WCWeChatApp *> *WCWeChatApps(void) {
             NSString *container = [dataRoot stringByAppendingPathComponent:uuid];
             NSString *bid = WCContainerBundleID(container);
             if (bid.length && !dataByID[bid]) dataByID[bid] = container;
+        }
+        // 安装包根在 /private/var/containers 下，hotd0g 到不了；这种情况下只按数据
+        // 容器的 metadata 认微信——容器本身已经读得到了。
+        if (!WCCanListDirectly(bundleRoot)) {
+            // 别的容器的 metadata plist 读不到（沙盒只放行目录列举），所以按微信自己
+            // 的特征目录认容器：新版是 Library/WechatPrivate，旧版是 Documents/mmdatastorage。
+            for (NSString *uuid in [fm contentsOfDirectoryAtPath:dataRoot error:NULL] ?: @[]) {
+                NSString *container = [dataRoot stringByAppendingPathComponent:uuid];
+                struct stat info;
+                BOOL isWeChat =
+                    lstat([[container stringByAppendingPathComponent:@"Library/WechatPrivate"] fileSystemRepresentation], &info) == 0 ||
+                    lstat([[container stringByAppendingPathComponent:@"Documents/mmdatastorage"] fileSystemRepresentation], &info) == 0;
+                if (!isWeChat || [seen containsObject:container]) continue;
+                NSString *bid = WCContainerBundleID(container);
+                if (!bid.length) {
+                    for (NSString *candidate in dataByID) {
+                        if ([dataByID[candidate] isEqualToString:container]) { bid = candidate; break; }
+                    }
+                }
+                if (!bid.length) bid = @"com.tencent.xin";
+                [seen addObject:container];
+                WCWeChatApp *app = [WCWeChatApp new];
+                app.bundleID = bid;
+                app.displayName = bid;
+                app.containerPath = container;
+                [result addObject:app];
+                WCSandboxLog(NSLocalizedString(@"WeChat %@ → %@ (by container marker)", nil), bid, container.lastPathComponent);
+            }
+            WCSandboxLog(NSLocalizedString(@"Containers matched by marker: %lu WeChat", nil), (unsigned long)result.count);
+            [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
+                return [a.bundleID compare:b.bundleID];
+            }];
+            return result;
         }
         // 遍历安装包容器，挑出微信的 .app，配上它的数据容器。
         for (NSString *uuid in [fm contentsOfDirectoryAtPath:bundleRoot error:NULL] ?: @[]) {

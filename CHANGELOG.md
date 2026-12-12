@@ -1,5 +1,9 @@
 # 更新日志
 
+## 2.0.1
+
+- 修复：iOS 27.3 RC 上找不到微信容器——连接前先等 siriactionsd 起来（4099 自动重试），枚举前先拿到整棵容器树，并按微信自己的特征目录（Library/WechatPrivate、Documents/mmdatastorage）认容器
+
 ## 2.0
 
 - 新增：hotd0g 利用链，**无需 App Group**，自签名 / 没有 Group 的证书也能读写微信容器

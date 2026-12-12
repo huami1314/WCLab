@@ -248,12 +248,29 @@ static NSXPCConnection *WCHConnection;
 static id WCHProxy;
 static NSInteger WCHConnectionState;   // 0 未连接 1 就绪 2 失败
 static NSInteger WCHReplyArity;        // 3: (wrapper, bookmark, error) 2: (wrapper, error)
+static BOOL WCHConnectionDropped;      // 这一次调用是不是连接被掐断（而不是 daemon 回了错误）
 
-/// 从 daemon 协议里回复块的类型编码读出参数个数：26.x 是 (wrapper, error)，
-/// 27.x 是 (wrapper, replyBookmark, error)。块签名不对，NSXPCInterface 会拒发。
-static NSInteger WCHProxyArity(void) {
-    Protocol *real = objc_getProtocol("VCVoiceShortcutManagerXPCInterface");
-    if (!real) return 3;
+/// 一台机器上能用的组合不一定只有一种：27.0.1 用"默认协议 + options 0"就能通，
+/// 往后的系统可能在连接期就掐断，所以每个组合都试一遍，成功的那个粘住。
+typedef struct {
+    BOOL privileged;
+    BOOL realProtocol;
+    NSInteger arity;   // 0 = 从 daemon 协议里读
+} WCHStrategy;
+
+static const WCHStrategy WCHStrategies[] = {
+    {NO,  YES, 0},
+    {NO,  NO,  3},
+    {NO,  NO,  2},
+    {YES, YES, 0},
+    {YES, NO,  3},
+    {YES, NO,  2},
+};
+static const NSInteger WCHStrategyCount = sizeof(WCHStrategies) / sizeof(WCHStrategies[0]);
+static NSInteger WCHStrategyIndex;
+
+static NSInteger WCHProxyArity(Protocol *real, BOOL useReal) {
+    if (!useReal || !real) return WCHStrategies[WCHStrategyIndex].arity ?: 3;
     struct objc_method_description description =
         protocol_getMethodDescription(real, NSSelectorFromString(@"resolveBookmarkData:completion:"), YES, YES);
     const char *block = description.types ? strstr(description.types, "@?<") : NULL;
@@ -266,6 +283,14 @@ static NSInteger WCHProxyArity(void) {
     return (arity == 2 || arity == 3) ? arity : 3;
 }
 
+static void WCHDropConnection(NSString *reason) {
+    if (WCHConnection) [WCHConnection invalidate];
+    WCHConnection = nil;
+    WCHProxy = nil;
+    WCHConnectionState = 0;
+    if (reason) WCHLog(@"%@", reason);
+}
+
 static BOOL WCHConnect(void) {
     if (WCHConnectionState == 1 && WCHProxy) return YES;
     if (WCHConnectionState == 2) return NO;
@@ -275,33 +300,36 @@ static BOOL WCHConnect(void) {
         dlopen("/System/Library/PrivateFrameworks/VoiceShortcuts.framework/VoiceShortcuts", RTLD_NOW);
     });
 
+    const WCHStrategy strategy = WCHStrategies[WCHStrategyIndex];
     Protocol *real = objc_getProtocol("VCVoiceShortcutManagerXPCInterface");
-    NSXPCInterface *interface = real ? [NSXPCInterface interfaceWithProtocol:real]
-                                     : [NSXPCInterface interfaceWithProtocol:@protocol(WCHVoiceShortcutsClient)];
-    // -initWithMachServiceName:options: 在 iOS SDK 里被标成不可用，但运行时还在，ard 上都是这么连 daemon 的。
+    BOOL useReal = strategy.realProtocol && real != NULL;
+    NSXPCInterface *interface = useReal ? [NSXPCInterface interfaceWithProtocol:real]
+                                        : [NSXPCInterface interfaceWithProtocol:@protocol(WCHVoiceShortcutsClient)];
+    NSUInteger options = strategy.privileged ? 0x1000 : 0;
+    // -initWithMachServiceName:options: 在 iOS SDK 里被标成不可用，但运行时还在。
     NSXPCConnection *connection = ((id (*)(id, SEL, NSString *, NSUInteger))objc_msgSend)(
-        [NSXPCConnection alloc], NSSelectorFromString(@"initWithMachServiceName:options:"), WCHServiceName, 0);
+        [NSXPCConnection alloc], NSSelectorFromString(@"initWithMachServiceName:options:"), WCHServiceName, options);
     if (!interface || !connection) {
         WCHLog(@"cannot open %@ (interface=%d)", WCHServiceName, interface != nil);
         WCHConnectionState = 2;
         return NO;
     }
-    WCHReplyArity = WCHProxyArity();
+    WCHReplyArity = WCHProxyArity(real, useReal);
     connection.remoteObjectInterface = interface;
-    __weak NSXPCConnection *weakConnection = connection;
     connection.interruptionHandler = ^{
+        WCHConnectionDropped = YES;
         WCHLog(@"connection interrupted");
-        if (weakConnection) { WCHConnectionState = 0; WCHConnection = nil; WCHProxy = nil; }
+        WCHConnection = nil; WCHProxy = nil; WCHConnectionState = 0;
     };
     connection.invalidationHandler = ^{
         WCHLog(@"connection invalidated");
-        WCHConnectionState = 0; WCHConnection = nil; WCHProxy = nil;
+        WCHConnection = nil; WCHProxy = nil; WCHConnectionState = 0;
     };
     [connection resume];
-    __weak NSXPCConnection *weakResume = connection;
     id proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *error) {
+        WCHConnectionDropped = YES;
         WCHLog(@"xpc error %@ %ld %@", error.domain, (long)error.code, error.localizedDescription);
-        if (weakResume) { WCHConnectionState = 0; }
+        WCHConnectionState = 0;
     }];
     if (!proxy) {
         [connection invalidate];
@@ -311,7 +339,8 @@ static BOOL WCHConnect(void) {
     WCHConnection = connection;
     WCHProxy = proxy;
     WCHConnectionState = 1;
-    WCHLog(@"connected (arity=%ld)", (long)WCHReplyArity);
+    WCHLog(@"connected (strategy=%ld options=0x%lx arity=%ld realInterface=%d)",
+           (long)WCHStrategyIndex, (unsigned long)options, (long)WCHReplyArity, useReal);
     return YES;
 }
 
@@ -330,58 +359,104 @@ static int64_t WCHConsumeToken(NSData *scope) {
     return consume((const char *)token.bytes);
 }
 
-/// 一次 resolveBookmarkData:request。成功时 outURL/outScope 有值。
+/// 一次 resolveBookmarkData:request。连接被掐断就换下一个组合重试；daemon 明确
+/// 回了错误说明组合没问题，直接返回，不再折腾。
 static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
                        NSString **outError, NSTimeInterval timeout) {
-    if (!WCHConnect()) {
-        if (outError) *outError = @"no connection";
-        return NO;
-    }
-    __block NSString *url = nil;
-    __block NSData *scope = nil;
-    __block NSString *failure = nil;
-    dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
+    // siriactionsd 是按需启动的：它没起来的时候，第一次连接必然 4099/4097。
+    // 先把已知能用的组合重试几轮（每轮之间等一下，给 launchd 时间把它拉起来），
+    // 再退到其它组合各试一次。
+    for (NSInteger round = 0; round < WCHStrategyCount; round++) {
+        const NSInteger retries = WCHStrategyIndex == 0 ? 6 : 1;
+        for (NSInteger retry = 0; retry < retries; retry++) {
+        if (!WCHConnect()) {
+            WCHLog(@"connection unavailable (daemon starting?), retry %ld", (long)retry + 1);
+            usleep(400 * 1000);
+            continue;
+        }
+        WCHConnectionDropped = NO;
+        __block NSString *url = nil;
+        __block NSData *scope = nil;
+        __block NSString *failure = nil;
+        __block BOOL timedOut = NO;
+        dispatch_semaphore_t semaphore = dispatch_semaphore_create(0);
 
-    if (WCHReplyArity == 2) {
-        void (^reply)(id, NSError *) = ^(id wrapper, NSError *error) {
-            if (wrapper) {
-                @try {
-                    scope = [wrapper valueForKey:@"scope"];
-                    url = [[wrapper valueForKey:@"url"] path];
-                } @catch (NSException *exception) { failure = exception.reason; }
+        if (WCHReplyArity == 2) {
+            void (^reply)(id, NSError *) = ^(id wrapper, NSError *error) {
+                if (wrapper) {
+                    @try {
+                        scope = [wrapper valueForKey:@"scope"];
+                        url = [[wrapper valueForKey:@"url"] path];
+                    } @catch (NSException *exception) { failure = exception.reason; }
+                }
+                if (error) {
+                    failure = [NSString stringWithFormat:@"%@ %ld %@",
+                               error.domain, (long)error.code, error.localizedDescription];
+                    if ([error.domain isEqualToString:NSCocoaErrorDomain] &&
+                        (error.code == 4097 || error.code == 4099)) WCHConnectionDropped = YES;
+                }
+                dispatch_semaphore_signal(semaphore);
+            };
+            @try {
+                ((void (*)(id, SEL, id, id))objc_msgSend)(WCHProxy,
+                    NSSelectorFromString(@"resolveBookmarkData:completion:"), bookmark, reply);
+            } @catch (NSException *exception) {
+                failure = exception.reason;
+                WCHConnectionDropped = YES;
             }
-            if (error) failure = [NSString stringWithFormat:@"%@ %ld %@",
-                                  error.domain, (long)error.code, error.localizedDescription];
-            dispatch_semaphore_signal(semaphore);
-        };
-        ((void (*)(id, SEL, id, id))objc_msgSend)(WCHProxy,
-            NSSelectorFromString(@"resolveBookmarkData:completion:"), bookmark, reply);
-    } else {
-        void (^reply)(id, NSData *, NSError *) = ^(id wrapper, NSData *bookmarkReply, NSError *error) {
-            (void)bookmarkReply;
-            if (wrapper) {
-                @try {
-                    scope = [wrapper valueForKey:@"scope"];
-                    url = [[wrapper valueForKey:@"url"] path];
-                } @catch (NSException *exception) { failure = exception.reason; }
+        } else {
+            void (^reply)(id, NSData *, NSError *) = ^(id wrapper, NSData *bookmarkReply, NSError *error) {
+                (void)bookmarkReply;
+                if (wrapper) {
+                    @try {
+                        scope = [wrapper valueForKey:@"scope"];
+                        url = [[wrapper valueForKey:@"url"] path];
+                    } @catch (NSException *exception) { failure = exception.reason; }
+                }
+                if (error) {
+                    failure = [NSString stringWithFormat:@"%@ %ld %@",
+                               error.domain, (long)error.code, error.localizedDescription];
+                    if ([error.domain isEqualToString:NSCocoaErrorDomain] &&
+                        (error.code == 4097 || error.code == 4099)) WCHConnectionDropped = YES;
+                }
+                dispatch_semaphore_signal(semaphore);
+            };
+            @try {
+                ((void (*)(id, SEL, id, id))objc_msgSend)(WCHProxy,
+                    NSSelectorFromString(@"resolveBookmarkData:completion:"), bookmark, reply);
+            } @catch (NSException *exception) {
+                failure = exception.reason;
+                WCHConnectionDropped = YES;
             }
-            if (error) failure = [NSString stringWithFormat:@"%@ %ld %@",
-                                  error.domain, (long)error.code, error.localizedDescription];
-            dispatch_semaphore_signal(semaphore);
-        };
-        ((void (*)(id, SEL, id, id))objc_msgSend)(WCHProxy,
-            NSSelectorFromString(@"resolveBookmarkData:completion:"), bookmark, reply);
-    }
+        }
 
-    if (dispatch_semaphore_wait(semaphore,
-            dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC))) != 0) {
-        if (outError) *outError = [NSString stringWithFormat:@"no reply in %.1fs", timeout];
+        if (dispatch_semaphore_wait(semaphore,
+                dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC))) != 0) {
+            timedOut = YES;
+            failure = [NSString stringWithFormat:@"no reply in %.1fs", timeout];
+        }
+
+        if (scope.length) {
+            if (outURL) *outURL = url;
+            if (outScope) *outScope = scope;
+            if (outError) *outError = nil;
+            return YES;
+        }
+        if (WCHConnectionDropped || timedOut) {
+            WCHLog(@"strategy %ld attempt %ld failed (%@)", (long)WCHStrategyIndex, (long)retry + 1, failure ?: @"?");
+            WCHDropConnection(nil);
+            usleep(400 * 1000);
+            continue;
+        }
+        if (outURL) *outURL = url;
+        if (outScope) *outScope = nil;
+        if (outError) *outError = failure;
         return NO;
+        }
+        WCHStrategyIndex = (WCHStrategyIndex + 1) % WCHStrategyCount;
     }
-    if (outURL) *outURL = url;
-    if (outScope) *outScope = scope;
-    if (outError) *outError = failure;
-    return scope.length > 0;
+    if (outError) *outError = @"every connection strategy was refused";
+    return NO;
 }
 
 #pragma mark - 载体
@@ -464,6 +539,10 @@ BOOL WCHotd0gCanReach(NSString *path) {
 /// 微信容器这类路径走 PhotosFileProvider 的相对穿越；Media 同理。
 static NSDictionary<NSString *, NSString *> *WCHMappingForPath(NSString *path) {
     NSString *provider = @"com.apple.mobileslideshow.PhotosFileProvider";
+    if ([path isEqualToString:WCHContainersRoot]) {
+        // 整棵容器树：拿到它之后下面的每一条路径都能直接走，枚举微信容器也靠这个。
+        return @{@"provider": provider, @"item": @"../../../../"};
+    }
     if ([path hasPrefix:[WCHContainersRoot stringByAppendingString:@"/"]]) {
         NSString *suffix = [path substringFromIndex:WCHContainersRoot.length + 1];
         return @{@"provider": provider, @"item": [@"../../../../" stringByAppendingString:suffix]};
@@ -563,6 +642,7 @@ NSString *WCHotd0gDiagnostics(void) {
     [out appendFormat:@"service: %@\n", WCHServiceName];
     [out appendFormat:@"connection: %@\n",
         WCHConnectionState == 1 ? @"ready" : (WCHConnectionState == 2 ? @"failed" : @"not tried")];
+    [out appendFormat:@"strategy: %ld/%ld\n", (long)WCHStrategyIndex + 1, (long)WCHStrategyCount];
     [out appendFormat:@"reply arity: %ld\n", (long)WCHReplyArity];
     [out appendFormat:@"carrier: %@\n",
         WCHCarrierState == 1 ? @"ready (real provider blob)"
