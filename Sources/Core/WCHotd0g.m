@@ -250,6 +250,8 @@ static NSData *WCHRewriteKey(NSData *source, uint32_t key, NSData *record, NSStr
 static NSXPCConnection *WCHConnection;
 static id WCHProxy;
 static NSInteger WCHConnectionState;   // 0 未连接 1 就绪 2 失败
+static NSDate *WCHNextRetry;           // 整条通道失败后的退避
+static NSTimeInterval WCHLastCost;     // 上一次授权花了多久，用于诊断
 static NSInteger WCHReplyArity;        // 3: (wrapper, bookmark, error) 2: (wrapper, error)
 static BOOL WCHConnectionDropped;      // 这一次调用是不是连接被掐断（而不是 daemon 回了错误）
 
@@ -364,8 +366,9 @@ static int64_t WCHConsumeToken(NSData *scope) {
 
 /// 一次 resolveBookmarkData:request。连接被掐断就换下一个组合重试；daemon 明确
 /// 回了错误说明组合没问题，直接返回，不再折腾。
-static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
-                       NSString **outError, NSTimeInterval timeout) {
+static BOOL WCHResolveWithin(NSData *bookmark, NSString **outURL, NSData **outScope,
+                             NSString **outError, NSTimeInterval timeout, NSTimeInterval budget) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:budget];
     // siriactionsd 是按需启动的：它没起来的时候，第一次连接必然 4099/4097。
     // 先把已知能用的组合重试几轮（每轮之间等一下，给 launchd 时间把它拉起来），
     // 再退到其它组合各试一次。
@@ -433,7 +436,9 @@ static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
             }
         }
 
-        NSTimeInterval attemptTimeout = retry == 0 ? timeout : 1.0;
+        NSTimeInterval left = [deadline timeIntervalSinceNow];
+        if (left <= 0.2) break;
+        NSTimeInterval attemptTimeout = MIN(retry == 0 ? timeout : 1.0, left);
         if (dispatch_semaphore_wait(semaphore,
                 dispatch_time(DISPATCH_TIME_NOW, (int64_t)(attemptTimeout * NSEC_PER_SEC))) != 0) {
             timedOut = YES;
@@ -461,6 +466,11 @@ static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
     }
     if (outError) *outError = @"every connection strategy was refused";
     return NO;
+}
+
+static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
+                       NSString **outError, NSTimeInterval timeout) {
+    return WCHResolveWithin(bookmark, outURL, outScope, outError, timeout, timeout + 1.0);
 }
 
 #pragma mark - 载体
@@ -499,7 +509,7 @@ static BOOL WCHLoadCarrier(void) {
     }
     NSData *scope = nil;
     NSString *url = nil;
-    if (!WCHResolve(bootstrap, &url, &scope, &failure, 4.0) || !scope.length) {
+    if (!WCHResolveWithin(bootstrap, &url, &scope, &failure, 1.6, 2.5) || !scope.length) {
         WCHLog(@"bootstrap resolve failed: %@", failure ?: @"no scope");
         return NO;
     }
@@ -592,7 +602,22 @@ static int64_t WCHLibraryInode(void) {
 
 #pragma mark - 对外
 
+static int64_t WCHotd0gGrantWithinBudget(NSString *path, NSString **method);
+
 int64_t WCHotd0gGrant(NSString *path, NSString **method) {
+    if (method) *method = nil;
+    NSDate *began = [NSDate date];
+    if (WCHNextRetry && [WCHNextRetry timeIntervalSinceNow] > 0) {
+        if (method) *method = @"backing off after an earlier failure";
+        return -15;
+    }
+    int64_t result = WCHotd0gGrantWithinBudget(path, method);
+    WCHLastCost = -[began timeIntervalSinceNow];
+    if (result < 0 && result != -9) WCHNextRetry = [NSDate dateWithTimeIntervalSinceNow:60];
+    return result;
+}
+
+int64_t WCHotd0gGrantWithinBudget(NSString *path, NSString **method) {
     if (method) *method = nil;
     if (!WCHotd0gCanReach(path)) {
         if (method) *method = @"outside reach (/private/var/mobile/{Containers,Media})";
@@ -722,6 +747,8 @@ NSString *WCHotd0gDiagnostics(void) {
     [out appendFormat:@"strategy: %ld/%ld\n", (long)WCHStrategyIndex + 1, (long)WCHStrategyCount];
     [out appendFormat:@"reply arity: %ld\n", (long)WCHReplyArity];
     [out appendFormat:@"library inode: %lld\n", (long long)WCHLibraryInode()];
+    [out appendFormat:@"last grant cost: %.2fs%@\n", WCHLastCost,
+        (WCHNextRetry && [WCHNextRetry timeIntervalSinceNow] > 0) ? @" (backing off)" : @""];
     [out appendFormat:@"carrier: %@\n",
         WCHCarrierState == 1 ? @"ready (real provider blob)"
                              : (WCHCarrierState == 2 ? @"failed" : @"not tried")];

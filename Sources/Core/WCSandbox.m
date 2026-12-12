@@ -817,7 +817,7 @@ static void WCEnsureContainerEscape(void) {
 }
 
 NSArray<WCWeChatApp *> *WCWeChatApps(void) {
-    WCEnsureContainerEscape();
+    NSTimeInterval began = NSProcessInfo.processInfo.systemUptime;
     dlopen("/System/Library/Frameworks/CoreServices.framework/CoreServices", RTLD_LAZY | RTLD_LOCAL);
     NSMutableArray<WCWeChatApp *> *result = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
@@ -846,13 +846,13 @@ NSArray<WCWeChatApp *> *WCWeChatApps(void) {
                    WCProxyString(proxy, @"bundleExecutable"));
     };
 
-    // 0. 巨魔越沙盒装包：能直接列容器目录时，读元数据 plist 定位微信就够了，
-    //    直接返回，绝不落到下面 worse_query 那套 fsgetpath 暴力枚举（那是沙盒里才需要的）。
     NSString *dataRoot = @"/private/var/mobile/Containers/Data/Application";
     NSString *bundleRoot = @"/private/var/containers/Bundle/Application";
-    if (WCCanListDirectly(dataRoot)) {
+
+    // 直接枚举容器目录：越沙盒安装能列，或者兜底拿到容器树逃逸之后也能列。
+    // 不返回，结果写进 result/seen，由调用方决定什么时候用。
+    NSArray<WCWeChatApp *> *(^directScan)(void) = ^NSArray<WCWeChatApp *> *{
         NSFileManager *fm = NSFileManager.defaultManager;
-        // bundle id → 数据容器
         NSMutableDictionary<NSString *, NSString *> *dataByID = [NSMutableDictionary dictionary];
         for (NSString *uuid in [fm contentsOfDirectoryAtPath:dataRoot error:NULL] ?: @[]) {
             NSString *container = [dataRoot stringByAppendingPathComponent:uuid];
@@ -860,60 +860,69 @@ NSArray<WCWeChatApp *> *WCWeChatApps(void) {
             if (bid.length && !dataByID[bid]) dataByID[bid] = container;
         }
         // 安装包根在 /private/var/containers 下，hotd0g 到不了；这种情况下只按数据
-        // 容器的 metadata 认微信——容器本身已经读得到了。
-        if (!WCCanListDirectly(bundleRoot)) {
-            // 别的容器的 metadata plist 读不到（沙盒只放行目录列举），所以按微信自己
-            // 的特征目录认容器：新版是 Library/WechatPrivate，旧版是 Documents/mmdatastorage。
-            for (NSString *uuid in [fm contentsOfDirectoryAtPath:dataRoot error:NULL] ?: @[]) {
-                NSString *container = [dataRoot stringByAppendingPathComponent:uuid];
-                struct stat info;
-                BOOL isWeChat =
-                    lstat([[container stringByAppendingPathComponent:@"Library/WechatPrivate"] fileSystemRepresentation], &info) == 0 ||
-                    lstat([[container stringByAppendingPathComponent:@"Documents/mmdatastorage"] fileSystemRepresentation], &info) == 0;
-                if (!isWeChat || [seen containsObject:container]) continue;
-                NSString *bid = WCContainerBundleID(container);
-                if (!bid.length) {
-                    for (NSString *candidate in dataByID) {
-                        if ([dataByID[candidate] isEqualToString:container]) { bid = candidate; break; }
+            // 容器的 metadata 认微信——容器本身已经读得到了。
+            if (!WCCanListDirectly(bundleRoot)) {
+                // 别的容器的 metadata plist 读不到（沙盒只放行目录列举），所以按微信自己
+                // 的特征目录认容器：新版是 Library/WechatPrivate，旧版是 Documents/mmdatastorage。
+                for (NSString *uuid in [fm contentsOfDirectoryAtPath:dataRoot error:NULL] ?: @[]) {
+                    NSString *container = [dataRoot stringByAppendingPathComponent:uuid];
+                    struct stat info;
+                    BOOL isWeChat =
+                        lstat([[container stringByAppendingPathComponent:@"Library/WechatPrivate"] fileSystemRepresentation], &info) == 0 ||
+                        lstat([[container stringByAppendingPathComponent:@"Documents/mmdatastorage"] fileSystemRepresentation], &info) == 0;
+                    if (!isWeChat || [seen containsObject:container]) continue;
+                    NSString *bid = WCContainerBundleID(container);
+                    if (!bid.length) {
+                        for (NSString *candidate in dataByID) {
+                            if ([dataByID[candidate] isEqualToString:container]) { bid = candidate; break; }
+                        }
                     }
+                    if (!bid.length) bid = @"com.tencent.xin";
+                    [seen addObject:container];
+                    WCWeChatApp *app = [WCWeChatApp new];
+                    app.bundleID = bid;
+                    app.displayName = bid;
+                    app.containerPath = container;
+                    [result addObject:app];
+                    WCSandboxLog(NSLocalizedString(@"WeChat %@ → %@ (by container marker)", nil), bid, container.lastPathComponent);
                 }
-                if (!bid.length) bid = @"com.tencent.xin";
-                [seen addObject:container];
-                WCWeChatApp *app = [WCWeChatApp new];
-                app.bundleID = bid;
-                app.displayName = bid;
-                app.containerPath = container;
-                [result addObject:app];
-                WCSandboxLog(NSLocalizedString(@"WeChat %@ → %@ (by container marker)", nil), bid, container.lastPathComponent);
+                WCSandboxLog(NSLocalizedString(@"Containers matched by marker: %lu WeChat", nil), (unsigned long)result.count);
+                [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
+                    return [a.bundleID compare:b.bundleID];
+                }];
+                return result;
             }
-            WCSandboxLog(NSLocalizedString(@"Containers matched by marker: %lu WeChat", nil), (unsigned long)result.count);
+            // 遍历安装包容器，挑出微信的 .app，配上它的数据容器。
+            for (NSString *uuid in [fm contentsOfDirectoryAtPath:bundleRoot error:NULL] ?: @[]) {
+                NSString *bundleContainer = [bundleRoot stringByAppendingPathComponent:uuid];
+                NSString *appPath = nil, *executable = nil, *name = nil;
+                NSString *bid = WCContainerBundleID(bundleContainer);
+                for (NSString *entry in [fm contentsOfDirectoryAtPath:bundleContainer error:NULL] ?: @[]) {
+                    if (![entry.pathExtension isEqualToString:@"app"]) continue;
+                    appPath = [bundleContainer stringByAppendingPathComponent:entry];
+                    NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
+                                          [appPath stringByAppendingPathComponent:@"Info.plist"]];
+                    executable = info[@"CFBundleExecutable"];
+                    name = info[@"CFBundleDisplayName"] ?: info[@"CFBundleName"];
+                    if (!bid.length) bid = info[@"CFBundleIdentifier"];
+                    break;
+                }
+                if (!WCIsWeChatPackage(appPath, executable)) continue;
+                add(bid, name, bid.length ? dataByID[bid] : nil, appPath, executable);
+            }
+            WCSandboxLog(NSLocalizedString(@"Containers listed directly: %lu WeChat (TrollStore, outside the sandbox)", nil), (unsigned long)result.count);
             [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
                 return [a.bundleID compare:b.bundleID];
             }];
-            return result;
-        }
-        // 遍历安装包容器，挑出微信的 .app，配上它的数据容器。
-        for (NSString *uuid in [fm contentsOfDirectoryAtPath:bundleRoot error:NULL] ?: @[]) {
-            NSString *bundleContainer = [bundleRoot stringByAppendingPathComponent:uuid];
-            NSString *appPath = nil, *executable = nil, *name = nil;
-            NSString *bid = WCContainerBundleID(bundleContainer);
-            for (NSString *entry in [fm contentsOfDirectoryAtPath:bundleContainer error:NULL] ?: @[]) {
-                if (![entry.pathExtension isEqualToString:@"app"]) continue;
-                appPath = [bundleContainer stringByAppendingPathComponent:entry];
-                NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
-                                      [appPath stringByAppendingPathComponent:@"Info.plist"]];
-                executable = info[@"CFBundleExecutable"];
-                name = info[@"CFBundleDisplayName"] ?: info[@"CFBundleName"];
-                if (!bid.length) bid = info[@"CFBundleIdentifier"];
-                break;
-            }
-            if (!WCIsWeChatPackage(appPath, executable)) continue;
-            add(bid, name, bid.length ? dataByID[bid] : nil, appPath, executable);
-        }
-        WCSandboxLog(NSLocalizedString(@"Containers listed directly: %lu WeChat (TrollStore, outside the sandbox)", nil), (unsigned long)result.count);
-        [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
-            return [a.bundleID compare:b.bundleID];
-        }];
+        return result;
+    };
+
+    // 2.0 的顺序优先：能直接列就直接列（巨魔），否则先走 LaunchServices /
+    // SpringBoardServices / LS 数据库；三条都空才去申请容器树逃逸兜底。
+    if (WCCanListDirectly(dataRoot)) {
+        directScan();
+        WCSandboxLog(NSLocalizedString(@"Listing took %.2fs", nil),
+                     NSProcessInfo.processInfo.systemUptime - began);
         return result;
     }
 
@@ -962,6 +971,15 @@ NSArray<WCWeChatApp *> *WCWeChatApps(void) {
     [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
         return [a.bundleID compare:b.bundleID];
     }];
+    if (!result.count && WCEscaperMethodSelected() == WCEscaperMethodHotd0g) {
+        WCEnsureContainerEscape();
+        if (WCCanListDirectly(dataRoot)) directScan();
+    }
+    [result sortUsingComparator:^NSComparisonResult(WCWeChatApp *a, WCWeChatApp *b) {
+        return [a.bundleID compare:b.bundleID];
+    }];
+    WCSandboxLog(NSLocalizedString(@"Listing took %.2fs", nil),
+                 NSProcessInfo.processInfo.systemUptime - began);
     return result;
 }
 
