@@ -1,5 +1,11 @@
 # 更新日志
 
+## 2.0.2
+
+- 修复：巨魔版（iOS 17）装好后界面点不动——检测环境时不再去连 siriactionsd，巨魔本来就有直接权限
+- 修复：2.0.1 在 iOS 27.0.1 上一直停在「检测中」——逃逸探测的总耗时收敛（连接失败不再每次死等 5 秒，失败即退避），不会再把检测挂住
+- 优化：`/private/var/mobile/Library` 改走 File Provider 的 `fid=<inode>`（fsgetpath 扫 inode 16），不再用 Photos 穿越（那会在第 5 层掐断连接）
+
 ## 2.0.1
 
 - 修复：iOS 27.3 RC 上找不到微信容器——连接前先等 siriactionsd 起来（4099 自动重试），枚举前先拿到整棵容器树，并按微信自己的特征目录（Library/WechatPrivate、Documents/mmdatastorage）认容器

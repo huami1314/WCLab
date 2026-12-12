@@ -4,7 +4,7 @@
 
 <h1 align="center">WCLab</h1>
 
-[![Version](https://img.shields.io/badge/version-2.0.1-07C160)](https://github.com/huami1314/WCLab/releases/latest)
+[![Version](https://img.shields.io/badge/version-2.0.2-07C160)](https://github.com/huami1314/WCLab/releases/latest)
 [![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.3%20RC-black?logo=apple)](#compatibility)
 [![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huami1314/WCLab)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)

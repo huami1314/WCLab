@@ -19,6 +19,8 @@
 #include <dlfcn.h>
 #include <objc/message.h>
 #include <sys/stat.h>
+#include <sys/fsgetpath.h>
+#include <sys/syscall.h>
 #include <sys/mount.h>
 #include <sys/sysctl.h>
 #include <dirent.h>
@@ -807,6 +809,8 @@ static void WCEnsureContainerEscape(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         if (WCEscaperMethodSelected() != WCEscaperMethodHotd0g) return;
+        // 巨魔版本来就能直接列容器，别为它去连守护进程。
+        if (WCCanListDirectly(@"/private/var/mobile/Containers/Data/Application")) return;
         int64_t handle = WCHotd0gGrant(@"/private/var/mobile/Containers", NULL);
         WCSandboxLog(NSLocalizedString(@"Container tree escape: %@", nil), handle >= 0 ? @"ok" : @"failed");
     });

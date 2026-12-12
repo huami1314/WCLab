@@ -23,6 +23,9 @@ BOOL WCHotd0gCanReach(NSString *path);
 /// method 输出走的是哪条子路由 / 为什么失败，用于诊断。
 int64_t WCHotd0gGrant(NSString *path, NSString *_Nullable *_Nullable method);
 
+/// LocalStorage 的 `fid=<inode>` 子路由，用于 Photos 穿越够不到的路径。
+int64_t WCHotd0gGrantFID(int64_t inode, NSString *_Nullable *_Nullable method);
+
 /// 释放 WCHotd0gGrant 返回的 handle。
 void WCHotd0gRelease(int64_t handle);
 

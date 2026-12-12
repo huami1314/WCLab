@@ -13,6 +13,9 @@
 #import <fcntl.h>
 #import <string.h>
 #import <unistd.h>
+#import <sys/fsgetpath.h>
+#import <sys/mount.h>
+#import <limits.h>
 #import <libkern/OSByteOrder.h>
 
 static void WCHLog(NSString *format, ...) NS_FORMAT_FUNCTION(1, 2);
@@ -367,11 +370,11 @@ static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
     // 先把已知能用的组合重试几轮（每轮之间等一下，给 launchd 时间把它拉起来），
     // 再退到其它组合各试一次。
     for (NSInteger round = 0; round < WCHStrategyCount; round++) {
-        const NSInteger retries = WCHStrategyIndex == 0 ? 6 : 1;
+        const NSInteger retries = WCHStrategyIndex == 0 ? 4 : 1;
         for (NSInteger retry = 0; retry < retries; retry++) {
         if (!WCHConnect()) {
             WCHLog(@"connection unavailable (daemon starting?), retry %ld", (long)retry + 1);
-            usleep(400 * 1000);
+            usleep(200 * 1000);
             continue;
         }
         WCHConnectionDropped = NO;
@@ -430,8 +433,9 @@ static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
             }
         }
 
+        NSTimeInterval attemptTimeout = retry == 0 ? timeout : 1.0;
         if (dispatch_semaphore_wait(semaphore,
-                dispatch_time(DISPATCH_TIME_NOW, (int64_t)(timeout * NSEC_PER_SEC))) != 0) {
+                dispatch_time(DISPATCH_TIME_NOW, (int64_t)(attemptTimeout * NSEC_PER_SEC))) != 0) {
             timedOut = YES;
             failure = [NSString stringWithFormat:@"no reply in %.1fs", timeout];
         }
@@ -445,7 +449,7 @@ static BOOL WCHResolve(NSData *bookmark, NSString **outURL, NSData **outScope,
         if (WCHConnectionDropped || timedOut) {
             WCHLog(@"strategy %ld attempt %ld failed (%@)", (long)WCHStrategyIndex, (long)retry + 1, failure ?: @"?");
             WCHDropConnection(nil);
-            usleep(400 * 1000);
+            usleep(200 * 1000);
             continue;
         }
         if (outURL) *outURL = url;
@@ -532,7 +536,8 @@ static BOOL WCHLoadCarrier(void) {
 
 BOOL WCHotd0gCanReach(NSString *path) {
     if (!path.length) return NO;
-    return [path hasPrefix:WCHContainersRoot] || [path isEqualToString:WCHMediaRoot] ||
+    return [path hasPrefix:@"/private/var/mobile/Library"] ||
+           [path hasPrefix:WCHContainersRoot] || [path isEqualToString:WCHMediaRoot] ||
            [path hasPrefix:[WCHMediaRoot stringByAppendingString:@"/"]];
 }
 
@@ -557,6 +562,34 @@ static NSDictionary<NSString *, NSString *> *WCHMappingForPath(NSString *path) {
     return nil;
 }
 
+#pragma mark - Library 的 fid 路由
+
+/// /private/var/mobile/Library 在 fsgetpath 里号段很小，扫一遍就够；拿到它的
+/// inode 就能用 LocalStorage 的 fid= 把整棵子树签下来，不必逐个子目录穿越。
+static int64_t gLibraryInode;
+static NSInteger gLibraryInodeState;   // 0 未试 1 找到 2 没有
+
+static int64_t WCHLibraryInode(void) {
+    if (gLibraryInodeState == 1) return gLibraryInode;
+    if (gLibraryInodeState == 2) return 0;
+    gLibraryInodeState = 2;
+    struct statfs volume;
+    if (statfs("/private/var/mobile", &volume) != 0) return 0;
+    char buffer[PATH_MAX];
+    for (int64_t inode = 1; inode <= 65536; inode++) {
+        long length = fsgetpath(buffer, sizeof(buffer), &volume.f_fsid, (uint64_t)inode);
+        if (length <= 0 || length >= (long)sizeof(buffer)) continue;
+        buffer[length] = 0;
+        if (strcmp(buffer, "/private/var/mobile/Library") == 0) {
+            gLibraryInode = inode;
+            gLibraryInodeState = 1;
+            WCHLog(@"Library inode=%lld", (long long)inode);
+            return inode;
+        }
+    }
+    return 0;
+}
+
 #pragma mark - 对外
 
 int64_t WCHotd0gGrant(NSString *path, NSString **method) {
@@ -564,6 +597,16 @@ int64_t WCHotd0gGrant(NSString *path, NSString **method) {
     if (!WCHotd0gCanReach(path)) {
         if (method) *method = @"outside reach (/private/var/mobile/{Containers,Media})";
         return -9;
+    }
+    if ([path isEqualToString:@"/private/var/mobile/Library"] ||
+        [path hasPrefix:@"/private/var/mobile/Library/"]) {
+        int64_t inode = WCHLibraryInode();
+        if (inode <= 0) {
+            if (method) *method = @"cannot resolve the Library inode";
+            return -10;
+        }
+        int64_t handle = WCHotd0gGrantFID(inode, method);
+        return handle;
     }
     NSDictionary<NSString *, NSString *> *mapping = WCHMappingForPath(path);
     if (!mapping) {
@@ -616,6 +659,40 @@ int64_t WCHotd0gGrant(NSString *path, NSString **method) {
     return handle;
 }
 
+
+/// LocalStorage 的 `fid=<inode>` 子路由：给自己的 inode 就能让它解析成那条路径。
+/// 用在 Photos 穿越够不到的地方（比如 /private/var/mobile/Library）。
+int64_t WCHotd0gGrantFID(int64_t inode, NSString **method) {
+    if (method) *method = nil;
+    if (!WCHLoadCarrier()) {
+        if (method) *method = @"no provider carrier";
+        return -10;
+    }
+    NSString *identifier = [NSString stringWithFormat:@"fp:/%@/com.apple.FileProvider.LocalStorage//fid=%lld",
+                            WCHCarrier[@"blob"], inode];
+    NSString *rewriteError = nil;
+    NSData *forged = WCHRewriteKey(WCHCarrier[@"bookmark"], 0x2070,
+                                   [identifier dataUsingEncoding:NSUTF8StringEncoding], &rewriteError);
+    if (!forged) {
+        if (method) *method = [NSString stringWithFormat:@"rewrite failed: %@", rewriteError ?: @"?"];
+        return -11;
+    }
+    NSData *scope = nil;
+    NSString *url = nil;
+    NSString *failure = nil;
+    if (!WCHResolve(forged, &url, &scope, &failure, 5.0) || !scope.length) {
+        if (method) *method = failure ?: @"no scope token";
+        return -12;
+    }
+    int64_t handle = WCHConsumeToken(scope);
+    if (handle < 0) {
+        if (method) *method = @"token would not consume";
+        return -13;
+    }
+    if (method) *method = url ?: @"ok";
+    return handle;
+}
+
 void WCHotd0gRelease(int64_t handle) {
     if (handle < 0) return;
     typedef int (*release_fn)(int64_t);
@@ -644,6 +721,7 @@ NSString *WCHotd0gDiagnostics(void) {
         WCHConnectionState == 1 ? @"ready" : (WCHConnectionState == 2 ? @"failed" : @"not tried")];
     [out appendFormat:@"strategy: %ld/%ld\n", (long)WCHStrategyIndex + 1, (long)WCHStrategyCount];
     [out appendFormat:@"reply arity: %ld\n", (long)WCHReplyArity];
+    [out appendFormat:@"library inode: %lld\n", (long long)WCHLibraryInode()];
     [out appendFormat:@"carrier: %@\n",
         WCHCarrierState == 1 ? @"ready (real provider blob)"
                              : (WCHCarrierState == 2 ? @"failed" : @"not tried")];
