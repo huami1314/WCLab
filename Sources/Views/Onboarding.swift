@@ -13,7 +13,7 @@ enum VersionInfo {
     /// 侧载 / 自签走 worse_query 的上限。
     static let sideloadMax = "iOS 27.3 beta 1"
     /// 关于页「兼容系统」那一行的概括。
-    static let summary = String(localized: "TrollStore 16.0+ · Sideload ≤ 27.3b1")
+    static let summary = String(localized: "TrollStore 16.0+ · Sideload ≤ 27.4 beta")
     /// 当前设备系统版本。
     static var current: String { UIDevice.current.systemVersion }
 }

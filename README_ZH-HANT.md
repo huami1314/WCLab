@@ -5,7 +5,7 @@
 <h1 align="center">WCLab</h1>
 
 [![Version](https://img.shields.io/badge/version-2.0.3-07C160)](https://github.com/huami1314/WCLab/releases/latest)
-[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.3%20RC-black?logo=apple)](#相容性)
+[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.4%20beta-black?logo=apple)](#相容性)
 [![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huami1314/WCLab)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -45,7 +45,7 @@ hotd0g 不需要 App Group，所以**自簽 / 沒有 Group 的憑證也能用**�
 
 ## 相容性
 
-hotd0g 上游支援 **iOS 15.0 – 27.3 RC**，但本 App 本身最低 **iOS 16.0**（用了 NavigationStack 等 iOS 16 API），iOS 15 上裝不上；實測 iOS 27.0.1 可用；`worse_query` 在 iOS 27.3 beta 2 及以下可用，iOS 26.x 需要 alt flags。能否存取微信容器以「關於 → 沙盒設定 → 執行沙盒自檢」的結果為準。
+hotd0g 上游支援 **iOS 15.0 – 27.3 RC**，在 iOS 27.3.1 和 27.4 beta 1 上也可用；但本 App 本身最低 **iOS 16.0**（用了 NavigationStack 等 iOS 16 API），iOS 15 上裝不上；實測 iOS 27.0.1 可用；`worse_query` 在 iOS 27.3 beta 2 及以下可用，iOS 26.x 需要 alt flags。能否存取微信容器以「關於 → 沙盒設定 → 執行沙盒自檢」的結果為準。
 
 簽名時如果提示描述檔不允許某個 Group，把 `WCLab.entitlements` 裡對應的那行刪掉即可——側載版不依賴 Group 也能透過 hotd0g 運作，App 裡也不會再內建任何 Group 名稱。
 

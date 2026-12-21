@@ -5,7 +5,7 @@
 <h1 align="center">WCLab</h1>
 
 [![Version](https://img.shields.io/badge/version-2.0.3-07C160)](https://github.com/huami1314/WCLab/releases/latest)
-[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.3%20RC-black?logo=apple)](#compatibility)
+[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.4%20beta-black?logo=apple)](#compatibility)
 [![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huami1314/WCLab)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -45,7 +45,7 @@ When both fail the reason for each is printed, and **About → Sandbox Settings 
 
 ## Compatibility
 
-hotd0g itself supports **iOS 15.0 – 27.3 RC** (per its upstream documentation), but this app requires **iOS 16.0 or later** (it uses NavigationStack and other iOS 16 APIs), so it cannot be installed on iOS 15. Verified on iOS 27.0.1. `worse_query` works up to iOS 27.3 beta 2 and needs alt flags on iOS 26.x. Whether the WeChat container is reachable is whatever **About → Sandbox Settings → Run Sandbox Self-Check** reports.
+hotd0g itself supports **iOS 15.0 – 27.3 RC** (per its upstream documentation) and also works on iOS 27.3.1 and 27.4 beta 1, but this app requires **iOS 16.0 or later** (it uses NavigationStack and other iOS 16 APIs), so it cannot be installed on iOS 15. Verified on iOS 27.0.1. `worse_query` works up to iOS 27.3 beta 2 and needs alt flags on iOS 26.x. Whether the WeChat container is reachable is whatever **About → Sandbox Settings → Run Sandbox Self-Check** reports.
 
 If signing complains that the profile does not allow a group, remove that line from `WCLab.entitlements` — hotd0g works without a group, and the app no longer ships any built-in group name.
 
