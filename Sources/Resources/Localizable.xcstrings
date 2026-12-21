@@ -9451,24 +9451,24 @@
         }
       }
     },
-    "TrollStore 16.0+ · Sideload ≤ 27.3b1": {
+    "TrollStore 16.0+ · Sideload ≤ 27.4 beta": {
       "localizations": {
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "TrollStore 16.0+ · Sideload ≤ 27.3b1"
+            "value": "TrollStore 16.0+ · Sideload ≤ 27.4 beta"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "巨魔 16.0+ · 侧载 ≤ 27.3b1"
+            "value": "巨魔 16.0+ · 侧载 ≤ 27.4 beta"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "巨魔 16.0+ · 側載 ≤ 27.3b1"
+            "value": "巨魔 16.0+ · 側載 ≤ 27.4 beta"
           }
         }
       }

@@ -5,7 +5,7 @@
 <h1 align="center">WCLab</h1>
 
 [![Version](https://img.shields.io/badge/version-2.0.3-07C160)](https://github.com/huami1314/WCLab/releases/latest)
-[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.3%20RC-black?logo=apple)](#tương-thích)
+[![Platform](https://img.shields.io/badge/iOS-15.0%20%E2%80%93%2027.4%20beta-black?logo=apple)](#tương-thích)
 [![SwiftUI](https://img.shields.io/badge/Swift-SwiftUI-orange?logo=swift)](https://github.com/huami1314/WCLab)
 [![License](https://img.shields.io/badge/license-GPLv3-blue)](LICENSE)
 
@@ -45,7 +45,7 @@ Khi cả hai đều thất bại, lý do của từng chuỗi được ghi rõ, 
 
 ## Tương thích
 
-Bản thân hotd0g hỗ trợ **iOS 15.0 – 27.3 RC** (theo tài liệu upstream), nhưng app này yêu cầu **iOS 16.0 trở lên** (dùng NavigationStack và các API iOS 16 khác), nên không cài được trên iOS 15. Đã kiểm chứng trên iOS 27.0.1. `worse_query` dùng được đến iOS 27.3 beta 2 và cần alt flags trên iOS 26.x. Việc có truy cập được vùng chứa WeChat hay không lấy theo kết quả **Giới thiệu → Cài đặt hộp cát → Chạy tự kiểm tra hộp cát**.
+Bản thân hotd0g hỗ trợ **iOS 15.0 – 27.3 RC** (theo tài liệu upstream) và cũng hoạt động trên iOS 27.3.1 và 27.4 beta 1, nhưng app này yêu cầu **iOS 16.0 trở lên** (dùng NavigationStack và các API iOS 16 khác), nên không cài được trên iOS 15. Đã kiểm chứng trên iOS 27.0.1 và 27.3.1. `worse_query` dùng được đến iOS 27.3 beta 2 và cần alt flags trên iOS 26.x. Việc có truy cập được vùng chứa WeChat hay không lấy theo kết quả **Giới thiệu → Cài đặt hộp cát → Chạy tự kiểm tra hộp cát**.
 
 Nếu khi ký báo profile không cho phép một group, hãy xoá dòng đó trong `WCLab.entitlements` — hotd0g vẫn chạy mà không cần group, và app không còn nhúng sẵn tên group nào.
 
